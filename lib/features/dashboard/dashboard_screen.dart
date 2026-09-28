@@ -13,6 +13,7 @@ import '../../data/models/models.dart';
 import '../../widgets/app_dialogs.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/form_fields.dart';
+import '../querylog/querylog_controller.dart';
 import 'charts.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -205,7 +206,11 @@ class _StatusBody extends ConsumerWidget {
             ),
           ],
         ),
-        Row(
+        // Wrap, not Row: on narrow phones or large display sizes the
+        // buttons must be able to flow onto a second line.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             if (!status.protectionEnabled)
               OutlinedButton.icon(
@@ -214,7 +219,6 @@ class _StatusBody extends ConsumerWidget {
                 label: const Text('Resume'),
               ),
             if (status.protectionEnabled) ...[
-              const SizedBox(width: 8),
               PopupMenuButton<int>(
                 onSelected: (milliseconds) => _setProtection(
                   context,
@@ -328,39 +332,59 @@ class _StatsSection extends ConsumerWidget {
               },
             ),
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
+              _StatGrid(
                 children: [
                   _StatTile(
                     icon: Icons.dns_outlined,
                     label: 'DNS queries',
                     value: formatCompactCount(data.numDnsQueries),
+                    onTap: () => _openQueryLog(context, ref),
                   ),
                   _StatTile(
                     icon: Icons.block,
                     label: 'Blocked',
                     value: formatCompactCount(data.numBlockedTotal),
+                    onTap: () => _openQueryLog(
+                      context,
+                      ref,
+                      FilteringReasons.blockedReasons,
+                    ),
                   ),
                   _StatTile(
                     icon: Icons.percent,
                     label: 'Blocked ratio',
                     value: formatPercent(data.blockedRatio),
+                    onTap: () => _openQueryLog(
+                      context,
+                      ref,
+                      FilteringReasons.blockedReasons,
+                    ),
                   ),
                   _StatTile(
                     icon: Icons.speed,
                     label: 'Avg processing',
                     value: formatProcessingTime(data.avgProcessingTime),
+                    onTap: () => _openQueryLog(context, ref),
                   ),
                   _StatTile(
                     icon: Icons.shield_outlined,
                     label: 'Safe browsing',
                     value: formatCompactCount(data.numReplacedSafebrowsing),
+                    onTap: () => _openQueryLog(
+                      context,
+                      ref,
+                      const [FilteringReasons.filteredSafeBrowsing],
+                    ),
                   ),
                   _StatTile(
                     icon: Icons.family_restroom,
                     label: 'Parental',
                     value: formatCompactCount(data.numReplacedParental),
+                    onTap: () => _openQueryLog(
+                      context,
+                      ref,
+                      const [FilteringReasons.filteredParental],
+                    ),
                   ),
                 ],
               ),
@@ -418,35 +442,99 @@ class _StatsSection extends ConsumerWidget {
   }
 }
 
+/// Opens the query log filtered to [reasons] (all queries when empty).
+void _openQueryLog(
+  BuildContext context,
+  WidgetRef ref, [
+  List<String> reasons = const [],
+]) {
+  ref.read(queryLogControllerProvider.notifier).presetFilter(reasons: reasons);
+  context.go('/querylog');
+}
+
+/// Lays tiles out in equal columns that fill the card: two on phones, three
+/// on wider screens, whatever the device's display size setting.
+class _StatGrid extends StatelessWidget {
+  const _StatGrid({required this.children});
+
+  final List<Widget> children;
+
+  static const double _spacing = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 560 ? 3 : 2;
+        final width =
+            (constraints.maxWidth - _spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: _spacing,
+          runSpacing: _spacing,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _StatTile extends StatelessWidget {
   const _StatTile({
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      width: 150,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(height: 8),
-          Text(value, style: theme.textTheme.titleMedium),
-          Text(label, style: theme.textTheme.bodySmall),
-        ],
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: theme.colorScheme.primary),
+                  const Spacer(),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                value,
+                style: theme.textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -180,6 +180,17 @@ class LabeledDropdown<T> extends StatelessWidget {
         key: ValueKey<T?>(value),
         initialValue: value,
         items: items,
+        // Long option labels must shrink to the field on narrow phones:
+        // fill the width and show the chosen label on one line with "…".
+        isExpanded: true,
+        selectedItemBuilder: (context) => [
+          for (final item in items)
+            DefaultTextStyle.merge(
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: item.child,
+            ),
+        ],
         onChanged: enabled ? onChanged : null,
         decoration: InputDecoration(
           labelText: label,

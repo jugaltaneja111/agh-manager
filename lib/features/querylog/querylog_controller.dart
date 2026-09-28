@@ -153,6 +153,12 @@ class QueryLogController extends StateNotifier<QueryLogState> {
     await load();
   }
 
+  /// Sets the filter the query log screen will load with next, e.g. when a
+  /// dashboard tile opens the log. Does not fetch; the screen loads on open.
+  void presetFilter({List<String> reasons = const []}) {
+    state = state.copyWith(filter: QueryLogFilter(reasons: reasons));
+  }
+
   Future<void> clearFilter() async {
     stopLive();
     state = const QueryLogState(live: false);
