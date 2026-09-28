@@ -1,0 +1,199 @@
+# AGH Manager
+
+A cross-platform Flutter client (iOS/iPadOS + Android) that monitors and fully
+administers a remote **AdGuard Home 0.107.x** server over its `/control` HTTP
+API. It targets feature parity with the AdGuard Home web UI, with saved server
+profiles, HTTP Basic auth, an in-app health center and charts.
+
+The app is built and installed **without a Mac and without a paid Apple
+Developer account**:
+
+- **Android**: self-signed or debug-signed release APK, installed directly.
+- **iOS/iPadOS**: an unsigned IPA produced by GitHub Actions, re-signed with a
+  free personal Apple ID using Sideloadly on Windows.
+
+---
+
+## Hard constraints (read this first)
+
+| Constraint | Detail |
+|---|---|
+| Unsigned IPA | An unsigned IPA **cannot be installed on stock iOS**. It must be re-signed (Sideloadly does this with your Apple ID). |
+| Free Apple ID | ~7-day provisioning expiry, max 3 sideloaded apps, needs Developer Mode on iOS 16+, and **no** APNs push, Network Extension, App Groups or HealthKit. |
+| Alerts | Health alerts are **in-app only**. Push notifications require a paid account. |
+| macOS CI minutes | A private repo gets ~2,000 Actions minutes/month, but macOS is billed at 10x → roughly 200 macOS minutes/month (~15–25 IPA builds). The iOS workflow therefore runs only on tags and manual dispatch. |
+| Local builds | This Linux dev machine has no Flutter/Dart/Java toolchain installed. Android builds need Flutter + Android SDK + JDK 17; iOS builds are impossible locally (no Xcode). |
+
+## Architecture
+
+```
+lib/
+  main.dart                 bootstrap: SharedPreferences + secure storage + ProviderScope
+  app/                      router.dart, shell.dart (bottom nav / iPad rail), theme.dart,
+                            providers.dart (dio + active connection), server_providers.dart,
+                            more_screen.dart
+  core/                     errors.dart (AppError), result.dart, http_client.dart (dio factory,
+                            auth + redacted logging + TLS override), secure_store.dart,
+                            settings.dart, formatters.dart, breakpoints.dart, app_info.dart
+  data/
+    models/                 hand-written immutable DTOs per API group + json_utils.dart
+    api/                    one client per OpenAPI tag + api_base.dart + adguard_api.dart
+    repositories/           profile_repository.dart (profiles + credential storage + test)
+  features/                 profiles, dashboard, querylog, filtering, clients, rewrites,
+                            security, dhcp, tls, dns, health, settings
+  widgets/                  shared AsyncView/empty/error states, form fields, dialogs
+```
+
+Data flow: `createDio(profile)` → `AdGuardApi` → `serverData(...)` Riverpod providers →
+screens. Credentials live only in `flutter_secure_storage`; the dio logger redacts the
+`Authorization` header and never prints it.
+
+## Running a local AdGuard Home for development
+
+```bash
+docker compose up -d
+```
+
+This starts `adguard/adguardhome` with the admin UI on `http://localhost:3000` and DNS on
+53, and a one-shot `init` container that posts `/control/install/configure` so the
+first-run wizard is skipped. Credentials: `admin` / `testpass123`, data under
+`./local/adguard/`.
+
+Add a profile with address `http://10.0.2.2:3000` from an Android emulator, or
+`http://<your-lan-ip>:3000` from a device.
+
+## Working on the app
+
+```bash
+flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
+python3 scripts/prepare_platform.py
+flutter pub get
+flutter analyze
+flutter test
+```
+
+`android/` and `ios/` are **generated**, not committed (see `.gitignore`). Every workflow
+runs `flutter create` and then `scripts/prepare_platform.py`, which applies the AGH
+Manager customisations:
+
+- Android: `INTERNET` permission, `android:label="AGH Manager"`, a scoped
+  `network_security_config.xml`, adaptive launcher icon, `minSdk = 26`,
+  `applicationId = dev.jugal.aghmanager`.
+- iOS: `CFBundleDisplayName`/`CFBundleName` = `AGH Manager`, deployment target 15.0,
+  iPad orientations for split view, no `UIRequiresFullScreen`.
+
+Once Flutter is installed locally you can run the two commands once and commit `android/`
+and `ios/` to stop regenerating them on every CI run.
+
+## CI/CD
+
+| Workflow | Trigger | Output |
+|---|---|---|
+| `ci.yml` | push to `main`, PRs, manual | `dart format` check (informational), `flutter analyze`, `flutter test` |
+| `android.yml` | push to `main`, `v*` tags, manual | `app-release.apk` artifact (signed when secrets exist) |
+| `ios-unsigned.yml` | `v*` tags, manual only | `AGHManager-<version>-unsigned.ipa` artifact |
+| `release.yml` | `v*` tags | GitHub Release with the APK + unsigned IPA |
+
+### Android signing secrets (optional but recommended)
+
+Generate a keystore once and store it base64-encoded:
+
+```bash
+keytool -genkeypair -v -keystore agh-release.jks -keyalg RSA -keysize 2048 \
+  -validity 10000 -alias agh -storetype JKS
+base64 -w0 agh-release.jks   # value for ANDROID_KEYSTORE_B64
+```
+
+Repository secrets: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. When they are absent the release APK is
+debug-signed and the workflow prints a warning; installing it still works for testing but
+upgrades may require uninstalling first.
+
+Signing is injected through `scripts/android-signing.init.gradle` (copied to
+`~/.gradle/init.gradle` in CI) so the toolchain-generated Gradle files never need patching.
+
+## Sideload runbook
+
+**iOS/iPadOS**
+
+1. Actions → *iOS unsigned IPA* → *Run workflow* (or push a `v*` tag).
+2. Download `AGHManager-<version>-unsigned-ipa`.
+3. On Windows, open Sideloadly, connect the iPhone/iPad, drop in the IPA, enter your
+   personal Apple ID (a normal password works; no app-specific password needed), start.
+4. First install: on the device, Settings → General → VPN & Device Management → trust the
+   developer profile, then enable Settings → Privacy & Security → Developer Mode and reboot.
+5. Re-sign roughly every 7 days by repeating step 3. Keep fewer than 3 sideloaded apps.
+
+**Android**
+
+Download `AGHManager-<version>-apk` from the release and install it (allow "install
+unknown apps" for your browser/file manager). No expiry.
+
+## API notes (AdGuard Home 0.107)
+
+- Everything is prefixed with `/control`. HTTP Basic auth is required on every request.
+- **404 means "endpoint missing on this server"** and **501 means "feature not available
+  on this platform"** (for example DHCP on Windows). Both are surfaced as an
+  "unsupported" state and the related controls are disabled instead of failing hard.
+- `/querylog` accepts either `older_than` or `offset`; this app uses `older_than` for both
+  the live tail and "load older entries", and de-duplicates by
+  `time|client|question|status|reason`. `reason` is a repeated query parameter and is
+  mutually exclusive with the deprecated `response_status`.
+- `FilteringReason` values are case-sensitive and unusual
+  (`FilteredBlackList`, `RewriteEtcHosts`, …) — they are used verbatim.
+- `/stats?recent` must be a multiple of one hour and no larger than
+  `statistics.interval`; the dashboard look-back selector offers 1/6/12/24/168 hours.
+- `cache_enabled: true` requires `cache_size > 0`; the DNS form blocks an invalid save.
+- `/filtering/refresh` is intentionally rate limited; the app reports "no lists needed an
+  update" and maps HTTP 429 to a friendly message.
+- `protection_disabled_until` is a nullable RFC3339 timestamp on `/dns_info`;
+  `/protection` takes `enabled` plus an optional `duration` in milliseconds.
+- Deprecated endpoints are avoided in favour of `/querylog/config`,
+  `/stats/config`, `/blocked_services/all|get|update`, `/clients/search`,
+  `/safesearch/settings` and `/rewrite/update`.
+- `/apple/{doh,dot}.mobileconfig` returns HTTP 500 when `tls.server_name` is unset and no
+  `host` query parameter is supplied; the TLS screen therefore requires a host.
+- Two request shapes are not fully described by the 0.107 OpenAPI document and are sent as
+  the AdGuard Home web UI does: `POST /parental/enable` with `{"sensitivity": N}` when
+  changing the sensitivity, and `PUT /profile/update` with `old_password` /
+  `new_password` when changing the admin password. Changing the password requires an extra
+  confirmation and the app re-reads the profile afterwards.
+
+## Implementation notes / deviations from the plan
+
+- **No `freezed`/`json_serializable` code generation.** There is no Dart SDK on this
+  machine, so `build_runner` output could not be produced or verified. Models are
+  hand-written immutable classes with explicit `fromJson`/`toJson` and defensive coercion
+  helpers in `lib/data/models/json_utils.dart`. Migrating to `freezed` later is mechanical.
+- **Tests use a hand-rolled dio `HttpClientAdapter` stub** (`test/support/stub_adapter.dart`)
+  instead of `http_mock_adapter`, for the same reason: it removes a dependency whose exact
+  API could not be verified locally while testing the same behaviour (auth header, status
+  mapping, parsing, pagination params).
+- **Platform folders are generated in CI** and patched by `scripts/prepare_platform.py`
+  because `flutter create` cannot run here; the iOS `.pbxproj` is never hand-edited.
+- **The format check is informational** (`continue-on-error`) until a local Dart SDK
+  exists, so an unformatted file cannot block an otherwise green build. Run
+  `dart format lib test` before pushing once you have Flutter locally.
+- **Verification status**: no local Flutter/Dart toolchain exists, so `flutter analyze`
+  and `flutter test` have not been run on this machine. The first CI run is the first
+  compile check.
+
+## Android cleartext HTTP
+
+LAN AdGuard Home admin UIs are usually plain HTTP, and Android blocks cleartext by default
+on API 28+. `scripts/prepare_platform.py` writes a `network_security_config.xml` with
+`cleartextTrafficPermitted="true"` and references it from the manifest instead of setting
+`usesCleartextTraffic`. All traffic goes to the single server the user configures; a
+stricter per-host config is possible later if you pin your server's hostname. iOS needs no
+ATS exception because Flutter's `dart:io` HTTP stack bypasses App Transport Security.
+
+## Open items
+
+- Decide the GitHub owner/repo and push the private repo.
+- Create the Android signing secrets (above) if you want self-signed release APKs.
+- Optional: mDNS server discovery on the LAN (adds an iOS local-network permission prompt).
+- Optional: iPad split-view multitasking beyond the current `NavigationRail` two-pane
+  layout.
+- Optional future paid Apple Developer account: enables APNs push (real alerts) and removes
+  the weekly re-sign. The alert derivation in `lib/features/health/` is deliberately
+  decoupled from delivery so it can be reused.
