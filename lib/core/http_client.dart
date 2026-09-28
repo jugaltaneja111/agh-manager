@@ -87,7 +87,8 @@ class RedactingLogInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+      Response<dynamic> response, ResponseInterceptorHandler handler) {
     _log(
       '<- ${response.statusCode} ${response.requestOptions.method} '
       '${response.requestOptions.uri}',
@@ -120,9 +121,11 @@ Dio createDio({
       receiveTimeout: receiveTimeout,
       sendTimeout: connectTimeout,
       responseType: ResponseType.json,
+      // No global Content-Type: AdGuard Home answers 415 to a bodyless POST
+      // (cache_clear, parental/enable, ...) that claims a JSON body. dio adds
+      // application/json itself whenever a request has a Map/List body.
       headers: const {
         Headers.acceptHeader: 'application/json',
-        Headers.contentTypeHeader: 'application/json',
         'User-Agent': kUserAgent,
       },
     ),

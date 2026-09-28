@@ -239,6 +239,5 @@ class BlockDomainRequest {
   final String domain;
   final bool allow;
 
-  String get rule =>
-      allow ? '@@||$domain^' : '||$domain^';
+  String get rule => allow ? '@@||$domain^' : '||$domain^';
 }

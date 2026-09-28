@@ -166,6 +166,10 @@ def patch_ios(root: Path) -> None:
             "UIInterfaceOrientationLandscapeRight",
         ]
         info["UISupportedInterfaceOrientations~ipad"] = orientations
+        # iOS 14+ asks before an app talks to a LAN address; explain why.
+        info["NSLocalNetworkUsageDescription"] = (
+            "AGH Manager connects to the AdGuard Home server on your local network."
+        )
         with plist_path.open("wb") as handle:
             plistlib.dump(info, handle)
         log(f"patched {plist_path}")

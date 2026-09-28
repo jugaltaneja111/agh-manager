@@ -159,12 +159,13 @@ class _StatusBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dnsConfig = ref.watch(dnsConfigProvider).valueOrNull;
+    final dnsConfig = ref.watch(dnsConfigProvider).value;
     final remaining = _remainingPause(dnsConfig, status);
 
     return SectionCard(
       title: 'AdGuard Home ${status.version}',
-      subtitle: status.running ? 'DNS server is running' : 'DNS server is stopped',
+      subtitle:
+          status.running ? 'DNS server is running' : 'DNS server is stopped',
       trailing: StatusPill(
         label: status.running ? 'running' : 'stopped',
         ok: status.running,
@@ -181,7 +182,8 @@ class _StatusBody extends ConsumerWidget {
           label: 'Uptime',
           value: status.startTime == null
               ? 'unknown'
-              : formatDurationShort(DateTime.now().difference(status.startTime!)),
+              : formatDurationShort(
+                  DateTime.now().difference(status.startTime!)),
         ),
         const SizedBox(height: 8),
         Row(
@@ -506,9 +508,8 @@ class _TopDomainList extends StatelessWidget {
                     value: max <= 0 ? 0 : entry.value / max,
                     minHeight: 4,
                     color: color,
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                   ),
                 ),
               ],

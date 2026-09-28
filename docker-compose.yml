@@ -1,15 +1,28 @@
+# Disposable AdGuard Home for development and integration tests.
+# Separate from any real AdGuard Home on this host: own name, own ports, own
+# volumes. Safe to `docker compose down -v` and wipe.
+#
+# Host ports avoid the usual clashes: 53 is typically taken by systemd-resolved
+# or a production AdGuard Home, and 3000 by many web apps.
+#   admin UI + API  http://localhost:3300   (admin / testpass123)
+#   DNS             localhost:5354 (tcp/udp)
+#
+# Data lives in Docker named volumes, not under the project folder, so the
+# container's root-owned files never end up in the working tree.
+name: agh-test
+
 services:
   adguard:
-    image: adguard/adguardhome:latest
-    container_name: agh-manager-test
+    image: adguard/adguardhome:v0.107.79 # pinned; bump deliberately
+    container_name: agh-test
     restart: unless-stopped
     ports:
-      - "3000:3000"
-      - "53:53/tcp"
-      - "53:53/udp"
+      - "3300:3000"
+      - "5354:53/tcp"
+      - "5354:53/udp"
     volumes:
-      - ./local/adguard/work:/opt/adguardhome/work
-      - ./local/adguard/conf:/opt/adguardhome/conf
+      - work:/opt/adguardhome/work
+      - conf:/opt/adguardhome/conf
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
       interval: 3s
@@ -18,12 +31,14 @@ services:
       start_period: 5s
 
   init:
-    image: curlimages/curl:latest
-    container_name: agh-manager-test-init
+    image: curlimages/curl:8.11.1
+    container_name: agh-test-init
     depends_on:
       adguard:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
+    # Skips the first-run wizard. On an already configured instance this
+    # returns 403, which is fine.
     command:
       - >-
         curl -s -o /dev/null -w '%{http_code}'
@@ -31,3 +46,7 @@ services:
         -H 'Content-Type: application/json'
         -d '{"web":{"ip":"0.0.0.0","port":3000},"dns":{"ip":"0.0.0.0","port":53},"username":"admin","password":"testpass123","language":"en"}'
         || true
+
+volumes:
+  work:
+  conf:

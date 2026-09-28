@@ -36,7 +36,8 @@ class _RewritesScreenState extends ConsumerState<RewritesScreen> {
       }
       ref.invalidate(rewriteListProvider);
       if (!mounted) return;
-      showMessage(context, original == null ? 'Rewrite added.' : 'Rewrite updated.');
+      showMessage(
+          context, original == null ? 'Rewrite added.' : 'Rewrite updated.');
     } catch (error) {
       if (!mounted) return;
       showErrorSnack(context, error);
@@ -108,7 +109,8 @@ class _RewritesScreenState extends ConsumerState<RewritesScreen> {
         empty: EmptyState(
           icon: Icons.swap_horiz_outlined,
           title: 'No rewrites yet',
-          message: 'DNS rewrites map a domain to an IP address or another domain.',
+          message:
+              'DNS rewrites map a domain to an IP address or another domain.',
           action: FilledButton.icon(
             onPressed: () => _openEditor(),
             icon: const Icon(Icons.add),
@@ -158,7 +160,7 @@ class _RewritesScreenState extends ConsumerState<RewritesScreen> {
 }
 
 class _RewriteDialog extends StatefulWidget {
-  const _RewriteDialog({super.key, this.entry});
+  const _RewriteDialog({this.entry});
 
   final RewriteEntry? entry;
 

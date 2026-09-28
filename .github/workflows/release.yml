@@ -22,12 +22,10 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.27.0
+          flutter-version: 3.44.0
           channel: stable
           cache: true
 
-      - run: flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
-      - run: python3 scripts/prepare_platform.py
       - run: flutter pub get
 
       - name: Configure release signing
@@ -40,7 +38,6 @@ jobs:
           mkdir -p "$HOME/.gradle"
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/agh-release.jks"
-            cp scripts/android-signing.init.gradle "$HOME/.gradle/init.gradle"
             {
               echo "AGH_KEYSTORE_PATH=$RUNNER_TEMP/agh-release.jks"
               echo "AGH_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
@@ -60,19 +57,17 @@ jobs:
           if-no-files-found: error
 
   ipa:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.27.0
+          flutter-version: 3.44.0
           channel: stable
           cache: true
 
-      - run: flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
-      - run: python3 scripts/prepare_platform.py
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
 

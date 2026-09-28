@@ -123,7 +123,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             ),
             LabeledSwitch(
               title: 'Anonymise client IP addresses',
-              subtitle: 'Masks the last part of every client address in the log.',
+              subtitle:
+                  'Masks the last part of every client address in the log.',
               value: _anonymize,
               onChanged: (value) => setState(() => _anonymize = value),
             ),

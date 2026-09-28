@@ -105,7 +105,8 @@ class DnsConfig {
     return upstreamModes.contains(mode) ? mode : 'load_balance';
   }
 
-  static String upstreamModeLabel(String mode) {    switch (mode) {
+  static String upstreamModeLabel(String mode) {
+    switch (mode) {
       case 'load_balance':
       case '':
         return 'Load balancing';
@@ -183,8 +184,7 @@ class DnsConfig {
       resolveClients: resolveClients ?? this.resolveClients,
       localPtrUpstreams: localPtrUpstreams ?? this.localPtrUpstreams,
       upstreamTimeout: upstreamTimeout ?? this.upstreamTimeout,
-      defaultLocalPtrUpstreams:
-          defaultLocalPtrUpstreams ?? this.defaultLocalPtrUpstreams,
+      defaultLocalPtrUpstreams: defaultLocalPtrUpstreams,
     );
   }
 

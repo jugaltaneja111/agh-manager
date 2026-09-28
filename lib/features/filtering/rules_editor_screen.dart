@@ -35,7 +35,8 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
 }
 
 class _RulesForm extends ConsumerStatefulWidget {
-  const _RulesForm({required this.initialRules, required this.filteringEnabled});
+  const _RulesForm(
+      {required this.initialRules, required this.filteringEnabled});
 
   final List<String> initialRules;
   final bool filteringEnabled;
@@ -111,7 +112,8 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 alignLabelWithHint: true,
-                hintText: '||ads.example.com^\n@@||cdn.example.com^\n!# comment',
+                hintText:
+                    '||ads.example.com^\n@@||cdn.example.com^\n!# comment',
               ),
             ),
             const SizedBox(height: 12),

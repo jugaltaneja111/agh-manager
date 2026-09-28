@@ -81,12 +81,17 @@ class ErrorStateView extends ConsumerWidget {
             Icon(
               icon,
               size: 48,
-              color: unsupported ? theme.colorScheme.outline : theme.colorScheme.error,
+              color: unsupported
+                  ? theme.colorScheme.outline
+                  : theme.colorScheme.error,
             ),
             const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            Text(title,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center),
             const SizedBox(height: 8),
-            Text(message, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+            Text(message,
+                style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
             if (onRetry != null && !unsupported) ...[
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -127,10 +132,14 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 44, color: theme.colorScheme.outline),
             const SizedBox(height: 12),
-            Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            Text(title,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: 8),
-              Text(message!, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+              Text(message!,
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center),
             ],
             if (action != null) ...[
               const SizedBox(height: 16),

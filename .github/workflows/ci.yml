@@ -19,21 +19,14 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.27.0
+          flutter-version: 3.44.0
           channel: stable
           cache: true
-
-      - name: Generate platform folders
-        run: flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
-
-      - name: Apply platform customisations
-        run: python3 scripts/prepare_platform.py
 
       - name: Resolve dependencies
         run: flutter pub get
 
-      - name: Format check (informational)
-        continue-on-error: true
+      - name: Format check
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze

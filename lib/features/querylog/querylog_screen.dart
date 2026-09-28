@@ -226,8 +226,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
                               final item = state.items[index];
                               return _QueryLogTile(
                                 item: item,
-                                onTap: () =>
-                                    _showDetail(context, ref, item),
+                                onTap: () => _showDetail(context, ref, item),
                               );
                             },
                           ),
@@ -307,8 +306,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
                     ),
                     const Spacer(),
                     FilledButton(
-                      onPressed: () =>
-                          Navigator.of(sheetContext).pop(selected),
+                      onPressed: () => Navigator.of(sheetContext).pop(selected),
                       child: const Text('Apply'),
                     ),
                   ],
@@ -515,7 +513,8 @@ class _ReasonIcon extends StatelessWidget {
       return Icon(Icons.alt_route, color: scheme.tertiary, size: size);
     }
     if (item.filteringReasonAllowlisted) {
-      return Icon(Icons.check_circle_outline, color: scheme.primary, size: size);
+      return Icon(Icons.check_circle_outline,
+          color: scheme.primary, size: size);
     }
     return Icon(Icons.dns_outlined, color: scheme.outline, size: size);
   }

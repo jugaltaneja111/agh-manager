@@ -78,7 +78,8 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
       title: 'Client identifiers',
       initial: _ids,
       label: 'One identifier per line',
-      helperText: 'IP address, CIDR range (192.168.1.0/24), MAC address or ClientID.',
+      helperText:
+          'IP address, CIDR range (192.168.1.0/24), MAC address or ClientID.',
       splitOnCommas: true,
     );
     if (!mounted || result == null) return;
@@ -86,7 +87,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
   }
 
   Future<void> _editBlockedServices() async {
-    final all = ref.read(blockedServicesAllProvider).valueOrNull;
+    final all = ref.read(blockedServicesAllProvider).value;
     final available =
         all?.blockedServices.map((service) => service.id).toList() ??
             const <String>[];
@@ -119,7 +120,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
 
   Future<void> _editTags() async {
     final supported =
-        ref.read(clientsProvider).valueOrNull?.supportedTags ?? const <String>[];
+        ref.read(clientsProvider).value?.supportedTags ?? const <String>[];
     final result = await editStringList(
       context,
       title: 'Tags',
@@ -224,8 +225,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
                 values: _ids,
                 onEdit: _editIds,
                 emptyText: 'No identifiers',
-                helperText:
-                    'IP address, CIDR range, MAC address or ClientID.',
+                helperText: 'IP address, CIDR range, MAC address or ClientID.',
               ),
               LabeledSwitch(
                 title: 'Use global settings',
@@ -330,8 +330,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
                 LabeledSwitch(
                   title: 'Ignore query log',
                   value: _ignoreQuerylog,
-                  onChanged: (value) =>
-                      setState(() => _ignoreQuerylog = value),
+                  onChanged: (value) => setState(() => _ignoreQuerylog = value),
                 ),
                 LabeledSwitch(
                   title: 'Ignore statistics',

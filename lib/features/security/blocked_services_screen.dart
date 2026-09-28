@@ -18,8 +18,7 @@ class BlockedServicesScreen extends ConsumerStatefulWidget {
       _BlockedServicesScreenState();
 }
 
-class _BlockedServicesScreenState
-    extends ConsumerState<BlockedServicesScreen> {
+class _BlockedServicesScreenState extends ConsumerState<BlockedServicesScreen> {
   final TextEditingController _timeZone = TextEditingController(text: 'Local');
   Set<String>? _selected;
   Schedule? _schedule;
@@ -196,7 +195,7 @@ class _BlockedServicesScreenState
   Widget build(BuildContext context) {
     final allAsync = ref.watch(blockedServicesAllProvider);
     final scheduleAsync = ref.watch(blockedServicesProvider);
-    final loaded = scheduleAsync.valueOrNull;
+    final loaded = scheduleAsync.value;
     if (loaded != null && _schedule == null) {
       _schedule = loaded.schedule;
       _selected = loaded.ids.toSet();

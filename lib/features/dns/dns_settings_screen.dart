@@ -76,7 +76,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
     final draft = _draft!;
     return draft.copyWith(
       upstreamTimeout: _parseInt(_upstreamTimeout, draft.upstreamTimeout),
-      blockedResponseTtl: _parseInt(_blockedResponseTtl, draft.blockedResponseTtl),
+      blockedResponseTtl:
+          _parseInt(_blockedResponseTtl, draft.blockedResponseTtl),
       cacheSize: _parseInt(_cacheSize, draft.cacheSize),
       cacheTtlMin: _parseInt(_cacheTtlMin, draft.cacheTtlMin),
       cacheTtlMax: _parseInt(_cacheTtlMax, draft.cacheTtlMax),
@@ -257,7 +258,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
             ChipListEditor(
               label: 'Bootstrap DNS servers',
               values: draft.bootstrapDns,
-              helperText: 'Used to resolve host names of DoH and DoT upstreams.',
+              helperText:
+                  'Used to resolve host names of DoH and DoT upstreams.',
               onEdit: () => _editList(
                 'Bootstrap DNS servers',
                 draft.bootstrapDns,
@@ -328,14 +330,15 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
               onEdit: () => _editList(
                 'Local PTR upstreams',
                 draft.localPtrUpstreams,
-                (values) => _draft = _draft!.copyWith(localPtrUpstreams: values),
+                (values) =>
+                    _draft = _draft!.copyWith(localPtrUpstreams: values),
               ),
             ),
             LabeledSwitch(
               title: 'Resolve clients from PTR records',
               value: draft.resolveClients,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft!.copyWith(resolveClients: value)),
+              onChanged: (value) => setState(
+                  () => _draft = _draft!.copyWith(resolveClients: value)),
             ),
           ],
         ),
@@ -382,8 +385,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
             LabeledSwitch(
               title: 'Enable cache',
               value: draft.cacheEnabled,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft!.copyWith(cacheEnabled: value)),
+              onChanged: (value) => setState(
+                  () => _draft = _draft!.copyWith(cacheEnabled: value)),
             ),
             LabeledTextField(
               label: 'Cache size (bytes)',
@@ -442,7 +445,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
               onEdit: () => _editList(
                 'Rate limit whitelist',
                 draft.ratelimitWhitelist,
-                (values) => _draft = _draft!.copyWith(ratelimitWhitelist: values),
+                (values) =>
+                    _draft = _draft!.copyWith(ratelimitWhitelist: values),
               ),
             ),
           ],
@@ -453,8 +457,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
             LabeledSwitch(
               title: 'Enable DNSSEC',
               value: draft.dnssecEnabled,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft!.copyWith(dnssecEnabled: value)),
+              onChanged: (value) => setState(
+                  () => _draft = _draft!.copyWith(dnssecEnabled: value)),
             ),
             LabeledSwitch(
               title: 'Disable IPv6',

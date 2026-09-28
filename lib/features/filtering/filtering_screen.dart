@@ -54,8 +54,7 @@ class FilteringScreen extends ConsumerWidget {
                   : 'All filtering is disabled',
               trailing: Switch(
                 value: data.enabled,
-                onChanged: (value) =>
-                    _setEnabled(context, ref, data, value),
+                onChanged: (value) => _setEnabled(context, ref, data, value),
               ),
               children: [
                 LabeledDropdown<int>(
@@ -72,7 +71,8 @@ class FilteringScreen extends ConsumerWidget {
                   ],
                   onChanged: (value) {
                     if (value == null) return;
-                    _setConfig(context, ref, enabled: data.enabled, interval: value);
+                    _setConfig(context, ref,
+                        enabled: data.enabled, interval: value);
                   },
                 ),
                 InfoRow(label: 'Blocklists', value: '${data.filters.length}'),

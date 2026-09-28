@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../core/errors.dart';
 import '../core/http_client.dart';
@@ -11,10 +12,12 @@ import '../data/api/adguard_api.dart';
 import '../data/models/models.dart';
 import '../data/repositories/profile_repository.dart';
 
-final secureStoreProvider = Provider<SecureStore>((ref) => FlutterSecureStore());
+final secureStoreProvider =
+    Provider<SecureStore>((ref) => FlutterSecureStore());
 
 final settingsStoreProvider = Provider<SettingsStore>(
-  (ref) => throw StateError('settingsStoreProvider must be overridden in main()'),
+  (ref) =>
+      throw StateError('settingsStoreProvider must be overridden in main()'),
 );
 
 final initialProfilesProvider = Provider<List<ServerProfile>>(

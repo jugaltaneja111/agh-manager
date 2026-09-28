@@ -46,7 +46,8 @@ class ProfileRepository {
   Future<void> savePassword(String id, String password) =>
       _secureStore.write(_passwordKey(id), password);
 
-  Future<void> deletePassword(String id) => _secureStore.delete(_passwordKey(id));
+  Future<void> deletePassword(String id) =>
+      _secureStore.delete(_passwordKey(id));
 
   Future<ConnectionCheckResult> testConnection(
     ServerProfile profile, {

@@ -175,7 +175,10 @@ class LabeledDropdown<T> extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: DropdownButtonFormField<T>(
-        value: value,
+        // initialValue is only read once, so rebuild the field when the parent
+        // supplies a different value (e.g. after data reloads).
+        key: ValueKey<T?>(value),
+        initialValue: value,
         items: items,
         onChanged: enabled ? onChanged : null,
         decoration: InputDecoration(
@@ -369,7 +372,8 @@ class StatusPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground),
+        style:
+            Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground),
       ),
     );
   }

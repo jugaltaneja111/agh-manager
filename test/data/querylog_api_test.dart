@@ -37,10 +37,13 @@ Map<String, Object?> _entry({
 }
 
 void main() {
-  test('query sends older_than, limit and repeated reason parameters', () async {
+  test('query sends older_than, limit and repeated reason parameters',
+      () async {
     final adapter = stubJson({
       'oldest': '2024-01-01T00:00:00+03:00',
-      'data': [_entry(domain: 'example.org', time: '2024-01-02T10:00:00+03:00')],
+      'data': [
+        _entry(domain: 'example.org', time: '2024-01-02T10:00:00+03:00')
+      ],
     });
 
     await AdGuardApi(_dio(adapter)).queryLog.query(
@@ -74,7 +77,9 @@ void main() {
 
   test('search is trimmed when provided', () async {
     final adapter = stubJson({'oldest': null, 'data': const []});
-    await AdGuardApi(_dio(adapter)).queryLog.query(search: '  ads  ', limit: 10);
+    await AdGuardApi(_dio(adapter))
+        .queryLog
+        .query(search: '  ads  ', limit: 10);
     expect(adapter.lastRequest.queryParameters['search'], 'ads');
   });
 

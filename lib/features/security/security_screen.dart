@@ -19,7 +19,7 @@ class SecurityScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final blocked = ref.watch(blockedServicesProvider);
-    final count = blocked.valueOrNull?.ids.length;
+    final count = blocked.value?.ids.length;
     return Scaffold(
       appBar: AppBar(title: const Text('Security')),
       body: ListView(
@@ -47,7 +47,7 @@ class SecurityScreen extends ConsumerWidget {
 }
 
 class _SafeBrowsingSection extends ConsumerStatefulWidget {
-  const _SafeBrowsingSection({super.key});
+  const _SafeBrowsingSection();
 
   @override
   ConsumerState<_SafeBrowsingSection> createState() =>
@@ -102,7 +102,7 @@ class _SafeBrowsingSectionState extends ConsumerState<_SafeBrowsingSection> {
 }
 
 class _ParentalSection extends ConsumerStatefulWidget {
-  const _ParentalSection({super.key});
+  const _ParentalSection();
 
   @override
   ConsumerState<_ParentalSection> createState() => _ParentalSectionState();
@@ -110,24 +110,16 @@ class _ParentalSection extends ConsumerStatefulWidget {
 
 class _ParentalSectionState extends ConsumerState<_ParentalSection> {
   bool? _enabled;
-  double? _sensitivity;
   bool _saving = false;
 
   Future<void> _save() async {
     final enabled = _enabled;
     if (enabled == null) return;
-    final sensitivity =
-        (_sensitivity ?? ParentalStatus.minSensitivity.toDouble()).round();
     setState(() => _saving = true);
     try {
       final connection = await ref.read(activeConnectionProvider.future);
       if (connection == null) throw AppError.noServerSelected();
-      if (enabled) {
-        await connection.api.security
-            .setParentalEnabled(true, sensitivity: sensitivity);
-      } else {
-        await connection.api.security.setParentalEnabled(false);
-      }
+      await connection.api.security.setParentalEnabled(enabled);
       ref.invalidate(parentalStatusProvider);
       if (!mounted) return;
       showMessage(context, 'Parental control saved.');
@@ -152,9 +144,6 @@ class _ParentalSectionState extends ConsumerState<_ParentalSection> {
           onRetry: () => ref.invalidate(parentalStatusProvider),
           builder: (context, data) {
             _enabled ??= data.enabled;
-            _sensitivity ??= data.sensitivity.toDouble();
-            final min = ParentalStatus.minSensitivity.toDouble();
-            final max = ParentalStatus.maxSensitivity.toDouble();
             final enabled = _enabled!;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,16 +153,6 @@ class _ParentalSectionState extends ConsumerState<_ParentalSection> {
                   value: enabled,
                   enabled: !_saving,
                   onChanged: (value) => setState(() => _enabled = value),
-                ),
-                LabeledSlider(
-                  label: 'Sensitivity',
-                  value: _sensitivity!.clamp(min, max).toDouble(),
-                  min: min,
-                  max: max,
-                  divisions:
-                      ParentalStatus.maxSensitivity - ParentalStatus.minSensitivity,
-                  enabled: enabled && !_saving,
-                  onChanged: (value) => setState(() => _sensitivity = value),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -190,7 +169,7 @@ class _ParentalSectionState extends ConsumerState<_ParentalSection> {
 }
 
 class _SafeSearchSection extends ConsumerStatefulWidget {
-  const _SafeSearchSection({super.key});
+  const _SafeSearchSection();
 
   @override
   ConsumerState<_SafeSearchSection> createState() => _SafeSearchSectionState();

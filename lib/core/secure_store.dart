@@ -12,7 +12,7 @@ class FlutterSecureStore implements SecureStore {
   FlutterSecureStore([FlutterSecureStorage? storage])
       : _storage = storage ??
             const FlutterSecureStorage(
-              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+              aOptions: AndroidOptions(),
               iOptions: IOSOptions(
                 accessibility: KeychainAccessibility.first_unlock,
               ),
@@ -32,8 +32,7 @@ class FlutterSecureStore implements SecureStore {
 }
 
 class InMemorySecureStore implements SecureStore {
-  InMemorySecureStore([Map<String, String>? initial])
-      : _values = {...?initial};
+  InMemorySecureStore([Map<String, String>? initial]) : _values = {...?initial};
 
   final Map<String, String> _values;
 

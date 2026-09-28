@@ -1,9 +1,8 @@
 import 'dart:io';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart' show Share;
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/providers.dart';
 import '../../app/server_providers.dart';
@@ -183,10 +182,15 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
     final host = _host.text.trim();
     if (host.isEmpty) {
       setState(
-        () => _error = 'Enter the host name the Apple profile should connect to.',
+        () =>
+            _error = 'Enter the host name the Apple profile should connect to.',
       );
       return;
     }
+    // iPad share sheets need an anchor; read it before any await.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin =
+        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
     setState(() {
       _sharing = true;
       _error = null;
@@ -200,18 +204,17 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
         host: host,
         clientId: clientId.isEmpty ? null : clientId,
       );
-      final fileName =
-          dnsOverHttps ? 'aghmanager-doh.mobileconfig' : 'aghmanager-dot.mobileconfig';
+      final fileName = dnsOverHttps
+          ? 'aghmanager-doh.mobileconfig'
+          : 'aghmanager-dot.mobileconfig';
       final path = '${Directory.systemTemp.path}/$fileName';
       await File(path).writeAsBytes(bytes);
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box == null
-          ? null
-          : box.localToGlobal(Offset.zero) & box.size;
-      await Share.shareXFiles(
-        [XFile(path)],
-        subject: 'AGH Manager AdGuard Home profile',
-        sharePositionOrigin: origin,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path)],
+          subject: 'AGH Manager AdGuard Home profile',
+          sharePositionOrigin: origin,
+        ),
       );
       if (!mounted) return;
       showMessage(context, 'Profile saved to $path');
@@ -224,9 +227,8 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
   }
 
   Widget _validationSection(TlsConfig validation) {
-    final dnsNames = validation.dnsNames.isEmpty
-        ? 'none'
-        : validation.dnsNames.join(', ');
+    final dnsNames =
+        validation.dnsNames.isEmpty ? 'none' : validation.dnsNames.join(', ');
     return SectionCard(
       title: 'Validation result',
       children: [
@@ -268,11 +270,13 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
       children: [
         SectionCard(
           title: 'Server certificate and ports',
-          subtitle: 'HTTPS, DNS-over-TLS, DNS-over-QUIC and DNSCrypt listeners.',
+          subtitle:
+              'HTTPS, DNS-over-TLS, DNS-over-QUIC and DNSCrypt listeners.',
           children: [
             LabeledSwitch(
               title: 'Enable encryption',
-              subtitle: 'Requires a valid certificate before clients can connect.',
+              subtitle:
+                  'Requires a valid certificate before clients can connect.',
               value: _enabled,
               onChanged: _toggleEnabled,
             ),
@@ -387,8 +391,7 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed:
-                        _sharing ? null : () => _downloadProfile(true),
+                    onPressed: _sharing ? null : () => _downloadProfile(true),
                     icon: const Icon(Icons.download_outlined),
                     label: const Text('Download DoH profile'),
                   ),
@@ -396,8 +399,7 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed:
-                        _sharing ? null : () => _downloadProfile(false),
+                    onPressed: _sharing ? null : () => _downloadProfile(false),
                     icon: const Icon(Icons.download_outlined),
                     label: const Text('Download DoT profile'),
                   ),

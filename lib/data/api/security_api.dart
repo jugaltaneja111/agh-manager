@@ -11,7 +11,9 @@ class SecurityApi extends ApiBase {
 
   Future<void> setSafeBrowsingEnabled(bool enabled) async {
     await post(
-      enabled ? '/control/safebrowsing/enable' : '/control/safebrowsing/disable',
+      enabled
+          ? '/control/safebrowsing/enable'
+          : '/control/safebrowsing/disable',
     );
   }
 
@@ -20,15 +22,10 @@ class SecurityApi extends ApiBase {
     return ParentalStatus.fromJson(json);
   }
 
-  Future<void> setParentalEnabled(bool enabled, {int? sensitivity}) async {
-    if (enabled) {
-      await post(
-        '/control/parental/enable',
-        data: sensitivity == null ? null : {'sensitivity': sensitivity},
-      );
-    } else {
-      await post('/control/parental/disable');
-    }
+  Future<void> setParentalEnabled(bool enabled) async {
+    await post(
+      enabled ? '/control/parental/enable' : '/control/parental/disable',
+    );
   }
 
   Future<SafeSearchConfig> safeSearchStatus() async {

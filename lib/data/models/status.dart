@@ -49,8 +49,7 @@ class ServerStatus {
       dnsPort: asInt(json['dns_port'], 53),
       httpPort: asInt(json['http_port'], 80),
       protectionEnabled: asBool(json['protection_enabled'], true),
-      protectionDisabledDuration:
-          asInt(json['protection_disabled_duration']),
+      protectionDisabledDuration: asInt(json['protection_disabled_duration']),
       dhcpAvailable: asBool(json['dhcp_available']),
       running: asBool(json['running'], true),
       version: asString(json['version'], 'unknown'),

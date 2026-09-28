@@ -22,7 +22,8 @@ Dio _dio(StubAdapter adapter) {
 void main() {
   group('normalizeBaseUrl', () {
     test('adds a scheme and removes trailing slashes', () {
-      expect(normalizeBaseUrl('192.168.1.10:3000/'), 'http://192.168.1.10:3000');
+      expect(
+          normalizeBaseUrl('192.168.1.10:3000/'), 'http://192.168.1.10:3000');
       expect(
         normalizeBaseUrl('https://dns.example.com/adguard/'),
         'https://dns.example.com/adguard',
@@ -60,8 +61,7 @@ void main() {
       request.headers['Authorization'],
       'Basic ${base64Credentials('admin', 'secret')}',
     );
-    expect(request.path.startsWith('/control/clear_cache') ||
-        request.path.contains('/control/clear_cache'), isTrue);
+    expect(request.path, '/control/cache_clear');
   });
 
   test('status response is parsed', () async {
@@ -121,7 +121,8 @@ void main() {
         throwsA(
           isA<AppError>()
               .having((error) => error.isUnsupported, 'isUnsupported', isTrue)
-              .having((error) => error.message, 'message', contains('not implemented')),
+              .having((error) => error.message, 'message',
+                  contains('not implemented')),
         ),
       );
     });

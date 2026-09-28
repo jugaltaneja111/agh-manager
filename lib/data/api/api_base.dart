@@ -29,7 +29,8 @@ class ApiBase {
       () => dio.get(
         path,
         queryParameters: query,
-        options: responseType == null ? null : Options(responseType: responseType),
+        options:
+            responseType == null ? null : Options(responseType: responseType),
       ),
     );
   }

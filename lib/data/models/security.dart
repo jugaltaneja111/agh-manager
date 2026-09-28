@@ -151,20 +151,14 @@ class ModuleStatus {
   }
 }
 
+// 0.107 dropped the sensitivity setting; status is just {"enabled": bool}.
 class ParentalStatus {
-  const ParentalStatus({this.enabled = false, this.sensitivity = 13});
+  const ParentalStatus({this.enabled = false});
 
   final bool enabled;
-  final int sensitivity;
-
-  static const int minSensitivity = 3;
-  static const int maxSensitivity = 50;
 
   factory ParentalStatus.fromJson(Map<String, dynamic> json) {
-    return ParentalStatus(
-      enabled: asBool(json['enabled']),
-      sensitivity: asInt(json['sensitivity'], 13),
-    );
+    return ParentalStatus(enabled: asBool(json['enabled']));
   }
 }
 

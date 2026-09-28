@@ -23,9 +23,7 @@ class MoreScreen extends ConsumerWidget {
             child: ListTile(
               leading: CircleAvatar(
                 child: Icon(
-                  connection.valueOrNull == null
-                      ? Icons.cloud_off
-                      : Icons.cloud_done,
+                  connection.value == null ? Icons.cloud_off : Icons.cloud_done,
                 ),
               ),
               title: Text(profile?.name ?? 'No server selected'),

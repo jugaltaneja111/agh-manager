@@ -46,7 +46,8 @@ class ProfilesScreen extends ConsumerWidget {
                 final profile = profiles[index];
                 final isActive = profile.id == active?.id;
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: isActive

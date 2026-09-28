@@ -57,7 +57,8 @@ class _RewriteSettingsScreenState extends ConsumerState<RewriteSettingsScreen> {
             children: [
               SectionCard(
                 title: 'DNS rewrites',
-                subtitle: 'When disabled the server ignores every rewrite rule.',
+                subtitle:
+                    'When disabled the server ignores every rewrite rule.',
                 children: [
                   LabeledSwitch(
                     title: 'Rewrites enabled',

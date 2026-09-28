@@ -38,7 +38,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final profiles = ref.read(profilesProvider);
       final location = state.matchedLocation;
-      if (profiles.isEmpty && location != '/profiles') {
+      // With no server saved, only the profile list and the add/edit form are
+      // reachable (the form lives at /profiles/edit, so match the prefix).
+      if (profiles.isEmpty && !location.startsWith('/profiles')) {
         return '/profiles';
       }
       return null;

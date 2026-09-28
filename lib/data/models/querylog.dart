@@ -117,8 +117,9 @@ class DnsQuestion {
   final String unicodeName;
   final String type;
 
-  String get displayName =>
-      unicodeName.isNotEmpty ? unicodeName : name.replaceAll(RegExp(r'\.$'), '');
+  String get displayName => unicodeName.isNotEmpty
+      ? unicodeName
+      : name.replaceAll(RegExp(r'\.$'), '');
 
   factory DnsQuestion.fromJson(Map<String, dynamic> json) {
     return DnsQuestion(
@@ -131,7 +132,8 @@ class DnsQuestion {
 }
 
 class QueryLogItemClientWhois {
-  const QueryLogItemClientWhois({this.city = '', this.country = '', this.orgname = ''});
+  const QueryLogItemClientWhois(
+      {this.city = '', this.country = '', this.orgname = ''});
 
   final String city;
   final String country;

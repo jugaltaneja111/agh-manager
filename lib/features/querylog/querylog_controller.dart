@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../../app/providers.dart';
 import '../../core/errors.dart';
@@ -75,8 +76,11 @@ class QueryLogController extends StateNotifier<QueryLogState> {
   final int _limit;
 
   Timer? _timer;
+  bool _polling = false;
 
   static const int maxItems = 2000;
+  static const int _pollPageSize = 100;
+  static const int _maxPollPages = 5;
 
   @override
   void dispose() {
@@ -129,9 +133,7 @@ class QueryLogController extends StateNotifier<QueryLogState> {
       );
       final merged = _merge(state.items, result.data);
       state = state.copyWith(
-        items: merged.length > maxItems
-            ? merged.sublist(0, maxItems)
-            : merged,
+        items: merged.length > maxItems ? merged.sublist(0, maxItems) : merged,
         loadingMore: false,
         hasMore: result.data.length >= _limit,
       );
@@ -152,6 +154,7 @@ class QueryLogController extends StateNotifier<QueryLogState> {
   }
 
   Future<void> clearFilter() async {
+    stopLive();
     state = const QueryLogState(live: false);
     await load();
   }
@@ -175,18 +178,38 @@ class QueryLogController extends StateNotifier<QueryLogState> {
   }
 
   Future<void> _poll() async {
-    if (state.loading || state.loadingMore) return;
+    // A poll can outlast the interval (slow link, or paging back after a
+    // burst); overlapping polls would merge against the same stale list.
+    if (_polling || state.loading || state.loadingMore) return;
+    _polling = true;
     try {
       final api = await _api();
-      final result = await api.queryLog.query(
-        limit: 50,
-        search: _hasFilter ? state.filter.search : null,
-        reasons: state.filter.reasons.isEmpty ? null : state.filter.reasons,
-      );
       final known = state.items.map((item) => item.dedupeKey).toSet();
-      final fresh = result.data
-          .where((item) => !known.contains(item.dedupeKey))
-          .toList(growable: false);
+      final fresh = <QueryLogItem>[];
+      DateTime? olderThan;
+      // Page backwards until the newest page overlaps what we already show, so
+      // a burst of more than one page between polls leaves no gap. Bounded so a
+      // very busy server cannot make one poll unbounded.
+      for (var page = 0; page < _maxPollPages; page++) {
+        final result = await api.queryLog.query(
+          olderThan: olderThan,
+          limit: _pollPageSize,
+          search: _hasFilter ? state.filter.search : null,
+          reasons: state.filter.reasons.isEmpty ? null : state.filter.reasons,
+        );
+        final unseen = result.data
+            .where((item) => !known.contains(item.dedupeKey))
+            .toList(growable: false);
+        fresh.addAll(unseen);
+        final reachedKnown = unseen.length < result.data.length;
+        if (reachedKnown ||
+            known.isEmpty ||
+            result.data.length < _pollPageSize ||
+            result.data.last.time == null) {
+          break;
+        }
+        olderThan = result.data.last.time;
+      }
       if (fresh.isEmpty) return;
       final merged = [...fresh, ...state.items];
       state = state.copyWith(
@@ -196,6 +219,8 @@ class QueryLogController extends StateNotifier<QueryLogState> {
       _timer?.cancel();
       _timer = null;
       state = state.copyWith(live: false, error: error);
+    } finally {
+      _polling = false;
     }
   }
 

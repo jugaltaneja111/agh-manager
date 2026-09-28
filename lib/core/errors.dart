@@ -74,6 +74,7 @@ class AppError implements Exception {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
         return AppError(
           AppErrorKind.timeout,
           'The server did not respond in time.',
@@ -131,11 +132,8 @@ class AppError implements Exception {
     }
   }
 
-  factory AppError.fromStatus(
-    int status,
-    String? serverMessage,
-    [Object? cause]
-  ) {
+  factory AppError.fromStatus(int status, String? serverMessage,
+      [Object? cause]) {
     if (status == 400 || status == 422) {
       return AppError(
         AppErrorKind.validation,

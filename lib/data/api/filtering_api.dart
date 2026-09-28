@@ -34,7 +34,8 @@ class FilteringApi extends ApiBase {
   }
 
   Future<void> setRules(List<String> rules) async {
-    await post('/control/filtering/set_rules', data: SetRulesRequest(rules).toJson());
+    await post('/control/filtering/set_rules',
+        data: SetRulesRequest(rules).toJson());
   }
 
   Future<FilterCheckHostResponse> checkHost({

@@ -156,7 +156,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
         String? errorText;
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            title: Text(initial == null ? 'Add static lease' : 'Edit static lease'),
+            title: Text(
+                initial == null ? 'Add static lease' : 'Edit static lease'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -205,7 +206,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
                   final ip = ipController.text.trim();
                   if (mac.isEmpty || ip.isEmpty) {
                     setDialogState(
-                      () => errorText = 'MAC address and IP address are required.',
+                      () => errorText =
+                          'MAC address and IP address are required.',
                     );
                     return;
                   }
@@ -357,7 +359,7 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
     required AsyncValue<List<DhcpInterface>> interfaces,
     String label = 'Interface',
   }) {
-    final items = interfaces.valueOrNull ?? const <DhcpInterface>[];
+    final items = interfaces.value ?? const <DhcpInterface>[];
     final names = items.map((item) => item.name).toList(growable: false);
     final current = controller.text.trim();
     final useDropdown =
@@ -553,7 +555,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
         ),
         SectionCard(
           title: 'Find active DHCP server',
-          subtitle: 'Probe an interface for another DHCP server before enabling '
+          subtitle:
+              'Probe an interface for another DHCP server before enabling '
               'AdGuard Home DHCP.',
           children: [
             _interfaceField(

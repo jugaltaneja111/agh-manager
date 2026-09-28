@@ -28,6 +28,10 @@ Future<void> main() async {
         secureStoreProvider.overrideWithValue(secureStore),
         initialProfilesProvider.overrideWithValue(profiles),
       ],
+      // Riverpod 3 retries failed providers by default. A wrong password or an
+      // offline server should surface immediately, and every screen already
+      // offers pull-to-refresh and a retry button.
+      retry: (retryCount, error) => null,
       child: const AghManagerApp(),
     ),
   );
@@ -46,7 +50,7 @@ class AghManagerApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: settings.themeMode,
+      themeMode: settings.theme.themeMode,
       routerConfig: router,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

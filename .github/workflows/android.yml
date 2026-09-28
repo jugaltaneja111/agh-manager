@@ -24,15 +24,9 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.27.0
+          flutter-version: 3.44.0
           channel: stable
           cache: true
-
-      - name: Generate platform folders
-        run: flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
-
-      - name: Apply platform customisations
-        run: python3 scripts/prepare_platform.py
 
       - name: Resolve dependencies
         run: flutter pub get
@@ -47,7 +41,6 @@ jobs:
           mkdir -p "$HOME/.gradle"
           if [ -n "$ANDROID_KEYSTORE_B64" ]; then
             printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/agh-release.jks"
-            cp scripts/android-signing.init.gradle "$HOME/.gradle/init.gradle"
             {
               echo "AGH_KEYSTORE_PATH=$RUNNER_TEMP/agh-release.jks"
               echo "AGH_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"

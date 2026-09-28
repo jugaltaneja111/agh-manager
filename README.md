@@ -54,42 +54,53 @@ screens. Credentials live only in `flutter_secure_storage`; the dio logger redac
 docker compose up -d
 ```
 
-This starts `adguard/adguardhome` with the admin UI on `http://localhost:3000` and DNS on
-53, and a one-shot `init` container that posts `/control/install/configure` so the
-first-run wizard is skipped. Credentials: `admin` / `testpass123`, data under
-`./local/adguard/`.
+This starts a disposable `adguard/adguardhome:v0.107.79` (compose project `agh-test`)
+with the admin UI/API on `http://localhost:3300` and DNS on port 5354, plus a one-shot
+`init` container that posts `/control/install/configure` so the first-run wizard is
+skipped. Credentials: `admin` / `testpass123`. Data lives in named Docker volumes;
+`docker compose down -v` wipes it. It never touches a real AdGuard Home on the host.
 
-Add a profile with address `http://10.0.2.2:3000` from an Android emulator, or
-`http://<your-lan-ip>:3000` from a device.
+Add a profile with address `http://10.0.2.2:3300` from an Android emulator, or
+`http://<your-lan-ip>:3300` from a device.
+
+Integration tests run the real API layer against it (skipped unless `AGH_TEST_URL` is
+set; they write settings, so never point them at production):
+
+```bash
+AGH_TEST_URL=http://localhost:3300 flutter test test/integration
+```
 
 ## Working on the app
 
 ```bash
-flutter create --platforms=android,ios --org dev.jugal --project-name aghmanager .
-python3 scripts/prepare_platform.py
 flutter pub get
 flutter analyze
 flutter test
 ```
 
-`android/` and `ios/` are **generated**, not committed (see `.gitignore`). Every workflow
-runs `flutter create` and then `scripts/prepare_platform.py`, which applies the AGH
-Manager customisations:
+No local Flutter install? Use the Docker image:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app ghcr.io/cirruslabs/flutter:3.44.0 \
+  bash -c 'flutter pub get && flutter analyze && flutter test'
+```
+
+`android/` and `ios/` are committed. They were created with `flutter create` and then
+patched by `scripts/prepare_platform.py` (idempotent; re-run it if a Flutter upgrade
+regenerates platform files), which applies the AGH Manager customisations:
 
 - Android: `INTERNET` permission, `android:label="AGH Manager"`, a scoped
   `network_security_config.xml`, adaptive launcher icon, `minSdk = 26`,
   `applicationId = dev.jugal.aghmanager`.
 - iOS: `CFBundleDisplayName`/`CFBundleName` = `AGH Manager`, deployment target 15.0,
-  iPad orientations for split view, no `UIRequiresFullScreen`.
-
-Once Flutter is installed locally you can run the two commands once and commit `android/`
-and `ios/` to stop regenerating them on every CI run.
+  iPad orientations for split view, no `UIRequiresFullScreen`, and an
+  `NSLocalNetworkUsageDescription` for the iOS 14+ local network prompt.
 
 ## CI/CD
 
 | Workflow | Trigger | Output |
 |---|---|---|
-| `ci.yml` | push to `main`, PRs, manual | `dart format` check (informational), `flutter analyze`, `flutter test` |
+| `ci.yml` | push to `main`, PRs, manual | `dart format` check, `flutter analyze`, `flutter test` |
 | `android.yml` | push to `main`, `v*` tags, manual | `app-release.apk` artifact (signed when secrets exist) |
 | `ios-unsigned.yml` | `v*` tags, manual only | `AGHManager-<version>-unsigned.ipa` artifact |
 | `release.yml` | `v*` tags | GitHub Release with the APK + unsigned IPA |
@@ -109,8 +120,9 @@ Repository secrets: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
 debug-signed and the workflow prints a warning; installing it still works for testing but
 upgrades may require uninstalling first.
 
-Signing is injected through `scripts/android-signing.init.gradle` (copied to
-`~/.gradle/init.gradle` in CI) so the toolchain-generated Gradle files never need patching.
+`android/app/build.gradle.kts` reads the keystore from `AGH_KEYSTORE_PATH`,
+`AGH_KEYSTORE_PASSWORD`, `AGH_KEY_ALIAS` and `AGH_KEY_PASSWORD` (the workflows export them
+from the secrets) and falls back to debug signing when they are unset.
 
 ## Sideload runbook
 
@@ -153,30 +165,26 @@ unknown apps" for your browser/file manager). No expiry.
   `/safesearch/settings` and `/rewrite/update`.
 - `/apple/{doh,dot}.mobileconfig` returns HTTP 500 when `tls.server_name` is unset and no
   `host` query parameter is supplied; the TLS screen therefore requires a host.
-- Two request shapes are not fully described by the 0.107 OpenAPI document and are sent as
-  the AdGuard Home web UI does: `POST /parental/enable` with `{"sensitivity": N}` when
-  changing the sensitivity, and `PUT /profile/update` with `old_password` /
-  `new_password` when changing the admin password. Changing the password requires an extra
-  confirmation and the app re-reads the profile afterwards.
+- AdGuard Home 0.107 has no password-change API (`PUT /profile/update` returns 200 but
+  ignores `old_password`/`new_password`), so the app does not offer one. Change the
+  password in `AdGuardHome.yaml`. Parental control has no sensitivity setting any more.
+- AdGuard Home returns 415 for a bodyless POST that claims `Content-Type:
+  application/json`, so the client only sends that header with a JSON body.
+- Custom rules take effect asynchronously: a `check_host` right after `set_rules` can
+  still show the old verdict for a moment.
 
 ## Implementation notes / deviations from the plan
 
-- **No `freezed`/`json_serializable` code generation.** There is no Dart SDK on this
-  machine, so `build_runner` output could not be produced or verified. Models are
-  hand-written immutable classes with explicit `fromJson`/`toJson` and defensive coercion
+- **No `freezed`/`json_serializable` code generation.** Models are hand-written immutable classes with explicit `fromJson`/`toJson` and defensive coercion
   helpers in `lib/data/models/json_utils.dart`. Migrating to `freezed` later is mechanical.
 - **Tests use a hand-rolled dio `HttpClientAdapter` stub** (`test/support/stub_adapter.dart`)
-  instead of `http_mock_adapter`, for the same reason: it removes a dependency whose exact
-  API could not be verified locally while testing the same behaviour (auth header, status
-  mapping, parsing, pagination params).
-- **Platform folders are generated in CI** and patched by `scripts/prepare_platform.py`
-  because `flutter create` cannot run here; the iOS `.pbxproj` is never hand-edited.
-- **The format check is informational** (`continue-on-error`) until a local Dart SDK
-  exists, so an unformatted file cannot block an otherwise green build. Run
-  `dart format lib test` before pushing once you have Flutter locally.
-- **Verification status**: no local Flutter/Dart toolchain exists, so `flutter analyze`
-  and `flutter test` have not been run on this machine. The first CI run is the first
-  compile check.
+  instead of `http_mock_adapter`, which keeps the dependency list short while testing the
+  same behaviour (auth header, status mapping, parsing, pagination params).
+- **Riverpod 3 with the legacy `StateNotifier` API** (`package:flutter_riverpod/legacy.dart`).
+  Automatic provider retry is disabled in `main.dart` so auth and network errors show
+  immediately.
+- **Verification status**: `flutter analyze` is clean and `flutter test` passes on Flutter
+  3.44, and `test/integration` passes against AdGuard Home v0.107.79.
 
 ## Android cleartext HTTP
 

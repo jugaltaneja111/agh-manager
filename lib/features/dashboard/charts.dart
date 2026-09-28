@@ -93,7 +93,8 @@ class QueriesBarChart extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                   BarChartRodData(
-                    toY: (index < blocked.length ? blocked[index] : 0).toDouble(),
+                    toY: (index < blocked.length ? blocked[index] : 0)
+                        .toDouble(),
                     color: scheme.error,
                     width: 3,
                     borderRadius: BorderRadius.circular(2),

@@ -66,7 +66,8 @@ class _CheckHostScreenState extends ConsumerState<CheckHostScreen> {
       setState(() => _result = result);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error is AppError ? error.message : error.toString());
+      setState(
+          () => _error = error is AppError ? error.message : error.toString());
     } finally {
       if (mounted) setState(() => _checking = false);
     }

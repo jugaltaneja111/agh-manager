@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/errors.dart';
@@ -114,7 +115,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error is AppError ? error.message : error.toString());
+      setState(
+          () => _error = error is AppError ? error.message : error.toString());
     } finally {
       if (mounted) setState(() => _testing = false);
     }
@@ -133,6 +135,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     final profile = _buildProfile();
     final notifier = ref.read(profilesProvider.notifier);
     final password = _password.text.isEmpty ? null : _password.text;
+    final isFirstServer = ref.read(profilesProvider).isEmpty;
     try {
       if (_isNew) {
         await notifier.add(profile, password ?? '');
@@ -147,7 +150,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       }
       if (!mounted) return;
       showMessage(context, 'Server profile saved.');
-      Navigator.of(context).pop();
+      if (isFirstServer) {
+        // Nothing to go back to yet: open the new server's dashboard.
+        context.go('/');
+      } else {
+        Navigator.of(context).pop();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -241,7 +249,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 ),
                 InfoRow(
                   label: 'Protection',
-                  value: _testResult!.protectionEnabled ? 'enabled' : 'disabled',
+                  value:
+                      _testResult!.protectionEnabled ? 'enabled' : 'disabled',
                 ),
                 InfoRow(
                   label: 'DHCP available',

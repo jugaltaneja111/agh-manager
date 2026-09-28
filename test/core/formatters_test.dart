@@ -9,7 +9,8 @@ void main() {
         formatDurationShort(const Duration(minutes: 2, seconds: 5)),
         '2m 5s',
       );
-      expect(formatDurationShort(const Duration(hours: 3, minutes: 12)), '3h 12m');
+      expect(
+          formatDurationShort(const Duration(hours: 3, minutes: 12)), '3h 12m');
       expect(formatDurationShort(const Duration(days: 2, hours: 4)), '2d 4h');
     });
 

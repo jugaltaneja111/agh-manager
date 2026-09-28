@@ -85,7 +85,7 @@ final tlsStatusProvider = serverData(
 );
 
 final profileInfoProvider = serverData(
-  (ref, api) => api.profile.get(),
+  (ref, api) => api.profile.info(),
 );
 
 void refreshAllServerData(WidgetRef ref) {

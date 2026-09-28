@@ -10,7 +10,8 @@ class TlsApi extends ApiBase {
   }
 
   Future<TlsConfig> configure(TlsConfig config) async {
-    final json = await postJson('/control/tls/configure', data: config.toJson());
+    final json =
+        await postJson('/control/tls/configure', data: config.toJson());
     return TlsConfig.fromJson(json);
   }
 

@@ -33,9 +33,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
 
   List<String> get _overlap {
     final disallowed = _disallowed.toSet();
-    return _allowed
-        .where(disallowed.contains)
-        .toList(growable: false);
+    return _allowed.where(disallowed.contains).toList(growable: false);
   }
 
   Future<void> _editAllowed() async {
@@ -123,8 +121,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
             children: [
               SectionCard(
                 title: 'Allowed clients',
-                subtitle:
-                    'An empty allowed list means everything is allowed.',
+                subtitle: 'An empty allowed list means everything is allowed.',
                 children: [
                   ChipListEditor(
                     label: 'Allowed clients',
@@ -142,7 +139,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                     label: 'Disallowed clients',
                     values: _disallowed,
                     onEdit: _editDisallowed,
-                    helperText: 'Clients that are never allowed to use this server.',
+                    helperText:
+                        'Clients that are never allowed to use this server.',
                   ),
                 ],
               ),
