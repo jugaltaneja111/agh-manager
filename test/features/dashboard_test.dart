@@ -41,6 +41,15 @@ Future<StubAdapter> _pumpApp(WidgetTester tester) async {
         'avg_processing_time': 0.27,
       });
     }
+    if (options.path == '/control/status') {
+      return jsonBody({
+        'version': 'v0.107.79',
+        'running': true,
+        'protection_enabled': true,
+        'dns_port': 53,
+        'dns_addresses': ['127.0.0.1', '::1', '172.16.8.2'],
+      });
+    }
     if (options.path == '/control/querylog') return jsonBody({'data': []});
     return jsonBody({});
   });
@@ -93,6 +102,28 @@ void main() {
     final blocked = tester.getTopLeft(find.text('Blocked'));
     expect(blocked.dy, queries.dy, reason: 'Blocked shares the first row');
     expect(blocked.dx, greaterThan(queries.dx));
+  });
+
+  testWidgets('statistics start on the first screen, server details follow',
+      (tester) async {
+    phoneScreen(tester);
+    await _pumpApp(tester);
+
+    expect(find.text('Protection'), findsOneWidget);
+    expect(find.text('Enabled'), findsOneWidget);
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(
+      tester.getBottomLeft(find.text('DNS queries')).dy,
+      lessThan(screenHeight),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('DNS port'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('AdGuard Home v0.107.79'), findsOneWidget);
   });
 
   testWidgets('tapping Blocked opens the query log filtered to blocks',

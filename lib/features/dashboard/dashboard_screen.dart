@@ -118,6 +118,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           children: const [
             _StatusCard(),
             _StatsSection(),
+            _ServerCard(),
             _UpdateCard(),
           ],
         ),
@@ -148,78 +149,81 @@ class _StatusCard extends ConsumerWidget {
     return AsyncView<ServerStatus>(
       value: status,
       onRetry: () => ref.invalidate(statusProvider),
-      builder: (context, data) => _StatusBody(status: data),
+      builder: (context, data) => _ProtectionCard(status: data),
     );
   }
 }
 
-class _StatusBody extends ConsumerWidget {
-  const _StatusBody({required this.status});
+class _ProtectionCard extends ConsumerWidget {
+  const _ProtectionCard({required this.status});
 
   final ServerStatus status;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final dnsConfig = ref.watch(dnsConfigProvider).value;
     final remaining = _remainingPause(dnsConfig, status);
+    final enabled = status.protectionEnabled;
 
-    return SectionCard(
-      title: 'AdGuard Home ${status.version}',
-      subtitle:
-          status.running ? 'DNS server is running' : 'DNS server is stopped',
-      trailing: StatusPill(
-        label: status.running ? 'running' : 'stopped',
-        ok: status.running,
-      ),
-      children: [
-        InfoRow(
-          label: 'DNS addresses',
-          value: status.dnsAddresses.isEmpty
-              ? 'unknown'
-              : status.dnsAddresses.join(', '),
-        ),
-        InfoRow(label: 'DNS port', value: '${status.dnsPort}'),
-        InfoRow(
-          label: 'Uptime',
-          value: status.startTime == null
-              ? 'unknown'
-              : formatDurationShort(
-                  DateTime.now().difference(status.startTime!)),
-        ),
-        const SizedBox(height: 8),
-        Row(
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
           children: [
-            Expanded(
-              child: Text(
-                status.protectionEnabled
-                    ? 'Protection is enabled'
-                    : (status.protectionPaused && remaining != null
-                        ? 'Protection paused for ${formatDurationShort(remaining)}'
-                        : 'Protection is disabled'),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+            Row(
+              children: [
+                Icon(
+                  enabled ? Icons.shield : Icons.shield_outlined,
+                  size: 32,
+                  color: enabled
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.error,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Wrap, not Row: on narrow phones or large display
+                      // sizes the pill must be able to flow onto a second
+                      // line.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('Protection',
+                              style: theme.textTheme.titleMedium),
+                          if (!status.running)
+                            const StatusPill(label: 'stopped', ok: false),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          enabled
+                              ? 'Enabled'
+                              : (status.protectionPaused && remaining != null
+                                  ? 'Paused for ${formatDurationShort(remaining)}'
+                                  : 'Disabled'),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: enabled,
+                  onChanged: (value) =>
+                      _setProtection(context, ref, enabled: value),
+                ),
+              ],
             ),
-            Switch(
-              value: status.protectionEnabled,
-              onChanged: (value) =>
-                  _setProtection(context, ref, enabled: value),
-            ),
-          ],
-        ),
-        // Wrap, not Row: on narrow phones or large display sizes the
-        // buttons must be able to flow onto a second line.
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (!status.protectionEnabled)
-              OutlinedButton.icon(
-                onPressed: () => _setProtection(context, ref, enabled: true),
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('Resume'),
-              ),
-            if (status.protectionEnabled) ...[
+            if (enabled)
               PopupMenuButton<int>(
+                tooltip: 'Pause protection',
                 onSelected: (milliseconds) => _setProtection(
                   context,
                   ref,
@@ -235,23 +239,20 @@ class _StatusBody extends ConsumerWidget {
                       ),
                     ),
                 ],
-                child: const Chip(
-                  avatar: Icon(Icons.pause, size: 16),
-                  label: Text('Pause protection'),
+                // The button only supplies the look; the menu handles taps.
+                child: IgnorePointer(
+                  child: TextButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.pause),
+                    label: const Text('Pause protection'),
+                  ),
                 ),
-              ),
-            ],
+              )
+            else
+              const SizedBox(height: 4),
           ],
         ),
-        if (status.protectionEnabled)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Protection can be paused temporarily from the chip above.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-      ],
+      ),
     );
   }
 
@@ -603,6 +604,44 @@ class _TopDomainList extends StatelessWidget {
               ],
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Server details. Shows nothing until the status has loaded: the protection
+/// card at the top of the screen already reports loading and errors.
+class _ServerCard extends ConsumerWidget {
+  const _ServerCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(statusProvider).value;
+    if (status == null) return const SizedBox.shrink();
+
+    return SectionCard(
+      title: 'AdGuard Home ${status.version}',
+      subtitle:
+          status.running ? 'DNS server is running' : 'DNS server is stopped',
+      trailing: StatusPill(
+        label: status.running ? 'running' : 'stopped',
+        ok: status.running,
+      ),
+      children: [
+        InfoRow(
+          label: 'DNS addresses',
+          value: status.dnsAddresses.isEmpty
+              ? 'unknown'
+              : status.dnsAddresses.join(', '),
+        ),
+        InfoRow(label: 'DNS port', value: '${status.dnsPort}'),
+        InfoRow(
+          label: 'Uptime',
+          value: status.startTime == null
+              ? 'unknown'
+              : formatDurationShort(
+                  DateTime.now().difference(status.startTime!)),
+        ),
       ],
     );
   }
