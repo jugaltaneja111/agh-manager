@@ -211,7 +211,9 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
                             ],
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 24),
+                            padding: EdgeInsets.only(
+                                bottom:
+                                    24 + MediaQuery.paddingOf(context).bottom),
                             itemCount: state.items.length + 1,
                             separatorBuilder: (context, index) =>
                                 const Divider(height: 1),
@@ -265,6 +267,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
     var selected = [...filter.reasons];
     final result = await showModalBottomSheet<List<String>>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheetContext) => StatefulBuilder(
         builder: (context, setState) => SafeArea(
@@ -328,6 +331,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: DraggableScrollableSheet(

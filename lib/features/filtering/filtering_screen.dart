@@ -45,7 +45,8 @@ class FilteringScreen extends ConsumerWidget {
         value: status,
         onRetry: () => ref.invalidate(filteringStatusProvider),
         builder: (context, data) => ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(
+              bottom: 32 + MediaQuery.paddingOf(context).bottom),
           children: [
             SectionCard(
               title: 'Filtering',

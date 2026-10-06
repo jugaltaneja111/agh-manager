@@ -144,6 +144,23 @@ void main() {
     );
   });
 
+  testWidgets(
+      'floating tab bar switches tabs and stays clear of the add button',
+      (tester) async {
+    phoneScreen(tester);
+    await _pumpApp(tester);
+
+    await tester.tap(find.text('Clients'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.byType(FloatingActionButton)).dy,
+      lessThan(tester.getTopLeft(find.text('More')).dy - 8),
+      reason: 'the add button sits above the tab bar',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   // Every screen reachable from the tab bar and the More list must lay out
   // on a narrow phone with a larger display size, without overflowing.
   for (final route in [

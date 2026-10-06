@@ -114,7 +114,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           await Future<void>.delayed(const Duration(milliseconds: 600));
         },
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(
+              bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: const [
             _StatusCard(),
             _StatsSection(),

@@ -159,7 +159,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     }).toList(growable: false);
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 88),
+      padding:
+          EdgeInsets.only(bottom: 88 + MediaQuery.paddingOf(context).bottom),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
