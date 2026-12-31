@@ -29,11 +29,20 @@ android {
     // falls back to debug signing when none of the variables are set. If any
     // signing variable is present, all four must be set and the keystore file
     // must exist.
-    val keystorePath = System.getenv("AGH_KEYSTORE_PATH")
-    val keystorePassword = System.getenv("AGH_KEYSTORE_PASSWORD")
-    val keyAlias = System.getenv("AGH_KEY_ALIAS")
-    val keyPassword = System.getenv("AGH_KEY_PASSWORD")
-    val signingValues = listOf(keystorePath, keystorePassword, keyAlias, keyPassword)
+    // These names must not match SigningConfig properties. Inside
+    // signingConfigs.create("release") { }, `keyAlias` and `keyPassword`
+    // resolve to the config properties, and a local `val` of the same name
+    // makes `keyAlias = keyAlias` a reassignment of that val.
+    val releaseKeystorePath = System.getenv("AGH_KEYSTORE_PATH")
+    val releaseStorePassword = System.getenv("AGH_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("AGH_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("AGH_KEY_PASSWORD")
+    val signingValues = listOf(
+        releaseKeystorePath,
+        releaseStorePassword,
+        releaseKeyAlias,
+        releaseKeyPassword,
+    )
     val anySigningValue = signingValues.any { !it.isNullOrBlank() }
     val releaseSigningReady = signingValues.all { !it.isNullOrBlank() }
 
@@ -43,17 +52,17 @@ android {
                 "AGH_KEYSTORE_PASSWORD, AGH_KEY_ALIAS and AGH_KEY_PASSWORD.",
         )
     }
-    if (releaseSigningReady && !file(keystorePath!!).isFile) {
-        throw GradleException("Release keystore not found at $keystorePath")
+    if (releaseSigningReady && !file(releaseKeystorePath!!).isFile) {
+        throw GradleException("Release keystore not found at $releaseKeystorePath")
     }
 
     signingConfigs {
         if (releaseSigningReady) {
             create("release") {
-                storeFile = file(keystorePath!!)
-                storePassword = keystorePassword
-                keyAlias = keyAlias
-                keyPassword = keyPassword
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
