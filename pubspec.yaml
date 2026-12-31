@@ -23,7 +23,7 @@ dependencies:
   share_plus: ^13.3.0
   cross_file: ^0.3.4
   url_launcher: ^6.2.6
-  cupertino_icons: ^1.0.6
+  cupertino_icons: ^2.0.0
 
 dev_dependencies:
   flutter_test:
