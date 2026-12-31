@@ -2,8 +2,7 @@ name: iOS unsigned IPA
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  workflow_call:
 
 concurrency:
   group: ios-unsigned-${{ github.ref }}
@@ -14,7 +13,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
         with:
@@ -38,7 +37,7 @@ jobs:
           echo "IPA_VERSION=${VERSION}" >> "$GITHUB_ENV"
 
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AGHManager-${{ env.IPA_VERSION }}-unsigned-ipa
           path: build/ipa/*.ipa
