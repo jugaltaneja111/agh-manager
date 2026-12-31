@@ -8,11 +8,7 @@ import '../api/adguard_api.dart';
 import '../models/models.dart';
 
 class ProfileRepository {
-  ProfileRepository({
-    required SecureStore secureStore,
-    required SharedPreferences preferences,
-  })  : _secureStore = secureStore,
-        _preferences = preferences;
+  ProfileRepository({required this._secureStore, required this._preferences});
 
   final SecureStore _secureStore;
   final SharedPreferences _preferences;
@@ -59,7 +55,7 @@ class ProfileRepository {
       baseUrl: profile.baseUrl,
       username: profile.username,
       password: password,
-      allowBadCertificate: profile.allowBadCertificate,
+      pinnedCertificateSha256: profile.pinnedCertificateSha256,
       connectTimeout: connectTimeout,
       receiveTimeout: const Duration(seconds: 15),
     );

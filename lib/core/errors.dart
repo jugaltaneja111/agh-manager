@@ -61,9 +61,9 @@ class AppError implements Exception {
   }
 
   static AppError noServerSelected() => const AppError(
-        AppErrorKind.unknown,
-        'No server is selected. Add or pick a server profile first.',
-      );
+    AppErrorKind.unknown,
+    'No server is selected. Add or pick a server profile first.',
+  );
 
   factory AppError.fromDio(DioException exception) {
     final response = exception.response;
@@ -84,7 +84,7 @@ class AppError implements Exception {
       case DioExceptionType.badCertificate:
         return AppError(
           AppErrorKind.tls,
-          'The server certificate could not be verified. Enable "Allow invalid certificate" for this profile if it is expected.',
+          'The server certificate could not be verified. Open the server profile and trust this certificate if it is expected.',
           statusCode: status,
           cause: exception,
         );
@@ -110,7 +110,7 @@ class AppError implements Exception {
             cause is CertificateException) {
           return AppError(
             AppErrorKind.tls,
-            'The TLS handshake failed. Enable "Allow invalid certificate" for this profile if the server uses a self-signed certificate.',
+            'The TLS handshake failed. Open the server profile and trust this certificate if the server uses a self-signed certificate.',
             statusCode: status,
             cause: exception,
           );
@@ -132,8 +132,11 @@ class AppError implements Exception {
     }
   }
 
-  factory AppError.fromStatus(int status, String? serverMessage,
-      [Object? cause]) {
+  factory AppError.fromStatus(
+    int status,
+    String? serverMessage, [
+    Object? cause,
+  ]) {
     if (status == 400 || status == 422) {
       return AppError(
         AppErrorKind.validation,

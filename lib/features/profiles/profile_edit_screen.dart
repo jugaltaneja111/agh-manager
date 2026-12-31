@@ -25,10 +25,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   late final TextEditingController _username;
   late final TextEditingController _password;
 
-  bool _allowBadCertificate = false;
+  String? _pinnedCertificateSha256;
+  bool _legacyAllowBadCertificate = false;
   bool _obscurePassword = true;
   bool _saving = false;
   bool _testing = false;
+  bool _probingCertificate = false;
   String? _error;
   ConnectionCheckResult? _testResult;
   String? _initialPassword;
@@ -43,7 +45,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     _baseUrl = TextEditingController(text: profile?.baseUrl ?? 'http://');
     _username = TextEditingController(text: profile?.username ?? 'admin');
     _password = TextEditingController();
-    _allowBadCertificate = profile?.allowBadCertificate ?? false;
+    _pinnedCertificateSha256 = profile?.pinnedCertificateSha256;
+    _legacyAllowBadCertificate = profile?.allowBadCertificate ?? false;
     if (profile != null) {
       _loadPassword(profile.id);
     }
@@ -66,12 +69,15 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   ServerProfile _buildProfile() {
     final existing = widget.profile;
+    final baseUrl = normalizeBaseUrl(_baseUrl.text);
+    final urlChanged = existing != null && existing.baseUrl != baseUrl;
     return ServerProfile(
       id: existing?.id ?? ServerProfile.newId(),
       name: _name.text.trim(),
-      baseUrl: normalizeBaseUrl(_baseUrl.text),
+      baseUrl: baseUrl,
       username: _username.text.trim(),
-      allowBadCertificate: _allowBadCertificate,
+      allowBadCertificate: false,
+      pinnedCertificateSha256: urlChanged ? null : _pinnedCertificateSha256,
       lastConnectedAt: existing?.lastConnectedAt,
       lastVersion: existing?.lastVersion,
     );
@@ -79,12 +85,77 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
   String? _validate() {
     if (_name.text.trim().isEmpty) return 'Give this server a name.';
+    final raw = _baseUrl.text.trim();
+    if (raw.contains('://')) {
+      final scheme = Uri.tryParse(raw)?.scheme.toLowerCase() ?? '';
+      if (scheme != 'http' && scheme != 'https') {
+        return 'Use an http or https address.';
+      }
+    }
     if (normalizeBaseUrl(_baseUrl.text).isEmpty) {
       return 'Enter a valid address, for example http://192.168.1.10:3000';
     }
     if (_username.text.trim().isEmpty) return 'Enter the admin user name.';
     if (_isNew && _password.text.isEmpty) return 'Enter the admin password.';
     return null;
+  }
+
+  Future<bool> _confirmCleartextIfNeeded(String baseUrl) async {
+    if (!isCleartextNonLocalUrl(baseUrl)) return true;
+    return confirmAction(
+      context,
+      title: 'Unencrypted connection',
+      message:
+          'This address uses plain HTTP to a host that is not on the local '
+          'network. The admin password and DNS settings will travel without '
+          'encryption. Continue only if you understand that risk.',
+      confirmLabel: 'Save anyway',
+      destructive: true,
+    );
+  }
+
+  Future<void> _trustCertificate() async {
+    final validation = _validate();
+    if (validation != null) {
+      setState(() => _error = validation);
+      return;
+    }
+    final baseUrl = normalizeBaseUrl(_baseUrl.text);
+    if (!baseUrl.startsWith('https://')) {
+      setState(() => _error = 'Certificate trust is only used with HTTPS.');
+      return;
+    }
+    setState(() {
+      _probingCertificate = true;
+      _error = null;
+    });
+    try {
+      final presented = await probePresentedCertificate(baseUrl);
+      if (!mounted) return;
+      final accepted = await confirmAction(
+        context,
+        title: 'Trust this certificate?',
+        message:
+            'Subject: ${presented.subject}\n'
+            'Issuer: ${presented.issuer}\n'
+            'SHA-256: ${presented.formattedFingerprint}\n\n'
+            '${presented.trustedBySystem ? 'The system already trusts this certificate. Pinning it still rejects any other certificate later.\n\n' : 'The system does not trust this certificate. Trust it only if you recognise this fingerprint.\n\n'}'
+            'AGH Manager will accept only this certificate for the server.',
+        confirmLabel: 'Trust certificate',
+      );
+      if (!accepted || !mounted) return;
+      setState(() {
+        _pinnedCertificateSha256 = presented.sha256Hex;
+        _legacyAllowBadCertificate = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(
+        () => _error = error is AppError ? error.message : error.toString(),
+      );
+    } finally {
+      if (mounted) setState(() => _probingCertificate = false);
+    }
   }
 
   Future<void> _test() async {
@@ -99,7 +170,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       _testResult = null;
     });
     try {
-      final result = await ref.read(profilesProvider.notifier).test(
+      final result = await ref
+          .read(profilesProvider.notifier)
+          .test(
             _buildProfile(),
             password: _password.text.isEmpty
                 ? (_initialPassword ?? '')
@@ -115,8 +188,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      setState(
-          () => _error = error is AppError ? error.message : error.toString());
+      final mapped = error is AppError ? error : mapError(error);
+      setState(() => _error = mapped.message);
+      if (mapped.kind == AppErrorKind.tls &&
+          normalizeBaseUrl(_baseUrl.text).startsWith('https://')) {
+        await _trustCertificate();
+      }
     } finally {
       if (mounted) setState(() => _testing = false);
     }
@@ -128,11 +205,13 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       setState(() => _error = validation);
       return;
     }
+    final profile = _buildProfile();
+    final allowed = await _confirmCleartextIfNeeded(profile.baseUrl);
+    if (!allowed) return;
     setState(() {
       _saving = true;
       _error = null;
     });
-    final profile = _buildProfile();
     final notifier = ref.read(profilesProvider.notifier);
     final password = _password.text.isEmpty ? null : _password.text;
     final isFirstServer = ref.read(profilesProvider).isEmpty;
@@ -168,6 +247,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pin = _pinnedCertificateSha256;
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNew ? 'Add server' : 'Edit server'),
@@ -197,7 +277,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 keyboardType: TextInputType.url,
                 helperText:
                     'Base URL including scheme and port. A reverse-proxy subpath '
-                    'is supported, for example https://dns.example.com/adguard',
+                    'is supported, for example https://dns.example.com/adguard. '
+                    'IPv6 addresses need square brackets.',
               ),
               LabeledTextField(
                 label: 'Admin user name',
@@ -222,14 +303,56 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
-              LabeledSwitch(
-                title: 'Allow invalid TLS certificate',
-                subtitle:
-                    'Needed for self-signed certificates. Traffic can be intercepted.',
-                value: _allowBadCertificate,
-                onChanged: (value) =>
-                    setState(() => _allowBadCertificate = value),
+              const SizedBox(height: 8),
+              if (_legacyAllowBadCertificate && pin == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: InlineError(
+                    message:
+                        'This profile used to accept any invalid certificate. '
+                        'Trust the server certificate below before connecting over HTTPS.',
+                  ),
+                ),
+              if (pin != null)
+                InfoRow(
+                  label: 'Trusted certificate',
+                  value: formatCertificateFingerprint(pin),
+                  monospace: true,
+                )
+              else
+                Text(
+                  'HTTPS uses the system trust store. If the server uses a '
+                  'self-signed certificate, read it and confirm the fingerprint.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _probingCertificate ? null : _trustCertificate,
+                    icon: _probingCertificate
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.verified_user_outlined),
+                    label: Text(
+                      pin == null
+                          ? 'Trust server certificate'
+                          : 'Replace trusted certificate',
+                    ),
+                  ),
+                  if (pin != null)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _pinnedCertificateSha256 = null;
+                      }),
+                      child: const Text('Forget certificate'),
+                    ),
+                ],
               ),
             ],
           ),
@@ -249,8 +372,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                 ),
                 InfoRow(
                   label: 'Protection',
-                  value:
-                      _testResult!.protectionEnabled ? 'enabled' : 'disabled',
+                  value: _testResult!.protectionEnabled
+                      ? 'enabled'
+                      : 'disabled',
                 ),
                 InfoRow(
                   label: 'DHCP available',

@@ -13,7 +13,7 @@ Dio _dio(StubAdapter adapter) {
     baseUrl: 'http://192.168.1.10:3000',
     username: 'admin',
     password: 'secret',
-    allowBadCertificate: false,
+    pinnedCertificateSha256: null,
   );
   dio.httpClientAdapter = adapter;
   return dio;
@@ -23,7 +23,9 @@ void main() {
   group('normalizeBaseUrl', () {
     test('adds a scheme and removes trailing slashes', () {
       expect(
-          normalizeBaseUrl('192.168.1.10:3000/'), 'http://192.168.1.10:3000');
+        normalizeBaseUrl('192.168.1.10:3000/'),
+        'http://192.168.1.10:3000',
+      );
       expect(
         normalizeBaseUrl('https://dns.example.com/adguard/'),
         'https://dns.example.com/adguard',
@@ -31,14 +33,40 @@ void main() {
     });
 
     test('strips a trailing /control segment', () {
-      expect(
-        normalizeBaseUrl('http://host:3000/control'),
-        'http://host:3000',
-      );
+      expect(normalizeBaseUrl('http://host:3000/control'), 'http://host:3000');
     });
 
     test('rejects empty input', () {
       expect(normalizeBaseUrl('   '), '');
+    });
+
+    test('keeps square brackets around IPv6 hosts', () {
+      expect(normalizeBaseUrl('http://[::1]:3000'), 'http://[::1]:3000');
+      expect(
+        normalizeBaseUrl('https://[2001:db8::10]:443/adguard/'),
+        'https://[2001:db8::10]/adguard',
+      );
+      expect(normalizeBaseUrl('[fd00::1]:3000'), 'http://[fd00::1]:3000');
+    });
+
+    test('rejects schemes other than http and https', () {
+      expect(normalizeBaseUrl('ftp://192.168.1.10:3000'), '');
+      expect(normalizeBaseUrl('file://localhost/tmp'), '');
+    });
+  });
+
+  group('server address helpers', () {
+    test('treats LAN and loopback hosts as local', () {
+      expect(isLocalServerHost('192.168.1.10'), isTrue);
+      expect(isLocalServerHost('10.0.0.5'), isTrue);
+      expect(isLocalServerHost('::1'), isTrue);
+      expect(isLocalServerHost('dns.example.com'), isFalse);
+    });
+
+    test('flags plain HTTP to a non-local host', () {
+      expect(isCleartextNonLocalUrl('http://dns.example.com:3000'), isTrue);
+      expect(isCleartextNonLocalUrl('http://192.168.1.10:3000'), isFalse);
+      expect(isCleartextNonLocalUrl('https://dns.example.com'), isFalse);
     });
   });
 
@@ -121,8 +149,11 @@ void main() {
         throwsA(
           isA<AppError>()
               .having((error) => error.isUnsupported, 'isUnsupported', isTrue)
-              .having((error) => error.message, 'message',
-                  contains('not implemented')),
+              .having(
+                (error) => error.message,
+                'message',
+                contains('not implemented'),
+              ),
         ),
       );
     });
