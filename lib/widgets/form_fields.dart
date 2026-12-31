@@ -44,7 +44,7 @@ class SectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             if (children.isNotEmpty) const SizedBox(height: 8),
@@ -383,8 +383,9 @@ class StatusPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style:
-            Theme.of(context).textTheme.labelSmall?.copyWith(color: foreground),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(color: foreground),
       ),
     );
   }
@@ -434,10 +435,7 @@ class InlineError extends StatelessWidget {
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        message,
-        style: TextStyle(color: scheme.onErrorContainer),
-      ),
+      child: Text(message, style: TextStyle(color: scheme.onErrorContainer)),
     );
   }
 }
