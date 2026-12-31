@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -12,8 +13,9 @@ import '../data/api/adguard_api.dart';
 import '../data/models/models.dart';
 import '../data/repositories/profile_repository.dart';
 
-final secureStoreProvider =
-    Provider<SecureStore>((ref) => FlutterSecureStore());
+final secureStoreProvider = Provider<SecureStore>(
+  (ref) => FlutterSecureStore(),
+);
 
 final settingsStoreProvider = Provider<SettingsStore>(
   (ref) =>
@@ -24,10 +26,11 @@ final initialProfilesProvider = Provider<List<ServerProfile>>(
   (ref) => const [],
 );
 
-final settingsProvider =
-    StateNotifierProvider<SettingsController, AppSettings>((ref) {
-  return SettingsController(ref.watch(settingsStoreProvider));
-});
+final settingsProvider = StateNotifierProvider<SettingsController, AppSettings>(
+  (ref) {
+    return SettingsController(ref.watch(settingsStoreProvider));
+  },
+);
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   return ProfileRepository(
@@ -37,10 +40,14 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
 });
 
 class ProfilesController extends StateNotifier<List<ServerProfile>> {
-  ProfilesController(this._repository, List<ServerProfile> initial)
-      : super(initial);
+  ProfilesController(
+    this._repository,
+    List<ServerProfile> initial, {
+    required this.onPasswordChanged,
+  }) : super(initial);
 
   final ProfileRepository _repository;
+  final VoidCallback onPasswordChanged;
 
   Future<void> _persist(List<ServerProfile> profiles) async {
     state = profiles;
@@ -55,6 +62,7 @@ class ProfilesController extends StateNotifier<List<ServerProfile>> {
   Future<void> update(ServerProfile profile, {String? password}) async {
     if (password != null) {
       await _repository.savePassword(profile.id, password);
+      onPasswordChanged();
     }
     await _persist(
       state
@@ -102,11 +110,13 @@ class ProfilesController extends StateNotifier<List<ServerProfile>> {
 
 final profilesProvider =
     StateNotifierProvider<ProfilesController, List<ServerProfile>>((ref) {
-  return ProfilesController(
-    ref.watch(profileRepositoryProvider),
-    ref.watch(initialProfilesProvider),
-  );
-});
+      return ProfilesController(
+        ref.watch(profileRepositoryProvider),
+        ref.watch(initialProfilesProvider),
+        onPasswordChanged: () =>
+            ref.read(connectionEpochProvider.notifier).bump(),
+      );
+    });
 
 final activeProfileProvider = Provider<ServerProfile?>((ref) {
   final profiles = ref.watch(profilesProvider);
@@ -116,6 +126,25 @@ final activeProfileProvider = Provider<ServerProfile?>((ref) {
     if (profile.id == activeId) return profile;
   }
   return profiles.first;
+});
+
+/// Rebuilds the HTTP client only when the address, credentials, or TLS pin
+/// change. A rename or a connection-test timestamp must not cancel in-flight
+/// requests.
+final activeConnectionIdentityProvider = Provider<ConnectionIdentity?>((ref) {
+  return ref.watch(activeProfileProvider)?.connectionIdentity;
+});
+
+class ConnectionEpoch extends StateNotifier<int> {
+  ConnectionEpoch() : super(0);
+
+  void bump() => state++;
+}
+
+final connectionEpochProvider = StateNotifierProvider<ConnectionEpoch, int>((
+  ref,
+) {
+  return ConnectionEpoch();
 });
 
 class ActiveConnection {
@@ -133,16 +162,19 @@ class ActiveConnection {
 }
 
 final activeConnectionProvider = FutureProvider<ActiveConnection?>((ref) async {
-  final profile = ref.watch(activeProfileProvider);
+  ref.watch(connectionEpochProvider);
+  final identity = ref.watch(activeConnectionIdentityProvider);
+  if (identity == null) return null;
+  final profile = ref.read(activeProfileProvider);
   if (profile == null) return null;
   final repository = ref.watch(profileRepositoryProvider);
-  final password = await repository.passwordFor(profile.id);
+  final password = await repository.passwordFor(identity.id);
   if (password == null) return null;
   final dio = createDio(
-    baseUrl: profile.baseUrl,
-    username: profile.username,
+    baseUrl: identity.baseUrl,
+    username: identity.username,
     password: password,
-    allowBadCertificate: profile.allowBadCertificate,
+    pinnedCertificateSha256: identity.pinnedCertificateSha256,
   );
   ref.onDispose(() => dio.close(force: true));
   return ActiveConnection(

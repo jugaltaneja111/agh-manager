@@ -31,6 +31,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Cache the notifier: dispose() cannot use ref after the widget unmounts.
     _controller = ref.read(queryLogControllerProvider.notifier);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.load();
@@ -50,12 +51,9 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      final interval = ref.read(settingsProvider).queryLogPoll;
-      if (interval > Duration.zero) {
-        _controller.startLive(interval);
-      }
+      _controller.resumeLive();
     } else {
-      _controller.stopLive();
+      _controller.pauseLive();
     }
   }
 
@@ -74,8 +72,19 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
     ref.listen<Duration>(
       settingsProvider.select((settings) => settings.queryLogPoll),
       (previous, next) {
-        if (state.live && next > Duration.zero) {
+        if (_controller.wantsLive && next > Duration.zero) {
           _controller.startLive(next);
+        } else if (next <= Duration.zero) {
+          _controller.stopLive();
+        }
+      },
+    );
+
+    ref.listen<String?>(
+      activeProfileProvider.select((profile) => profile?.id),
+      (previous, next) {
+        if (previous != next) {
+          _controller.load();
         }
       },
     );
@@ -212,8 +221,8 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
                           )
                         : ListView.separated(
                             padding: EdgeInsets.only(
-                                bottom:
-                                    24 + MediaQuery.paddingOf(context).bottom),
+                              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+                            ),
                             itemCount: state.items.length + 1,
                             separatorBuilder: (context, index) =>
                                 const Divider(height: 1),
@@ -221,6 +230,7 @@ class _QueryLogScreenState extends ConsumerState<QueryLogScreen>
                               if (index == state.items.length) {
                                 return _LoadMoreTile(
                                   hasMore: state.hasMore,
+                                  atCap: state.atCap,
                                   loading: state.loadingMore,
                                   onLoadMore: _controller.loadMore,
                                 );
@@ -517,8 +527,11 @@ class _ReasonIcon extends StatelessWidget {
       return Icon(Icons.alt_route, color: scheme.tertiary, size: size);
     }
     if (item.filteringReasonAllowlisted) {
-      return Icon(Icons.check_circle_outline,
-          color: scheme.primary, size: size);
+      return Icon(
+        Icons.check_circle_outline,
+        color: scheme.primary,
+        size: size,
+      );
     }
     return Icon(Icons.dns_outlined, color: scheme.outline, size: size);
   }
@@ -532,11 +545,13 @@ extension on QueryLogItem {
 class _LoadMoreTile extends StatelessWidget {
   const _LoadMoreTile({
     required this.hasMore,
+    required this.atCap,
     required this.loading,
     required this.onLoadMore,
   });
 
   final bool hasMore;
+  final bool atCap;
   final bool loading;
   final Future<void> Function() onLoadMore;
 
@@ -546,6 +561,17 @@ class _LoadMoreTile extends StatelessWidget {
       return const Padding(
         padding: EdgeInsets.all(16),
         child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (atCap) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: Text(
+            'Showing the newest 2,000 entries. Older entries are not loaded.',
+            textAlign: TextAlign.center,
+          ),
+        ),
       );
     }
     if (!hasMore) {

@@ -12,6 +12,7 @@ class AsyncView<T> extends StatelessWidget {
     this.loading,
     this.isEmpty,
     this.empty,
+    this.keepPreviousOnError = true,
   });
 
   final AsyncValue<T> value;
@@ -20,15 +21,33 @@ class AsyncView<T> extends StatelessWidget {
   final Widget? loading;
   final bool Function(T data)? isEmpty;
   final Widget? empty;
+  final bool keepPreviousOnError;
 
   @override
   Widget build(BuildContext context) {
     return value.when(
+      skipError: keepPreviousOnError,
+      skipLoadingOnReload: true,
       data: (data) {
         if (isEmpty?.call(data) ?? false) {
           return empty ?? const EmptyState(title: 'Nothing to show');
         }
-        return builder(context, data);
+        final content = builder(context, data);
+        if (keepPreviousOnError && value.hasError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: _RefreshErrorBanner(
+                  message: _errorMessage(value.error!),
+                ),
+              ),
+              content,
+            ],
+          );
+        }
+        return content;
       },
       loading: () =>
           loading ??
@@ -40,6 +59,28 @@ class AsyncView<T> extends StatelessWidget {
           ),
       error: (error, stackTrace) =>
           ErrorStateView(error: error, onRetry: onRetry),
+    );
+  }
+}
+
+String _errorMessage(Object error) {
+  if (error is AppError) return error.message;
+  return error.toString();
+}
+
+class _RefreshErrorBanner extends StatelessWidget {
+  const _RefreshErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      message,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: theme.colorScheme.error,
+      ),
     );
   }
 }
@@ -60,8 +101,8 @@ class ErrorStateView extends ConsumerWidget {
     final IconData icon = unsupported
         ? Icons.block
         : offline
-            ? Icons.cloud_off
-            : Icons.error_outline;
+        ? Icons.cloud_off
+        : Icons.error_outline;
 
     final String title = unsupported
         ? 'Not supported'
@@ -69,7 +110,7 @@ class ErrorStateView extends ConsumerWidget {
 
     final String message = unsupported
         ? '${appError!.message}\n\nAdGuard Home 0.107 servers that lack this endpoint hide the '
-            'corresponding controls in AGH Manager.'
+              'corresponding controls in AGH Manager.'
         : (appError?.message ?? error.toString());
 
     return Center(
@@ -86,12 +127,17 @@ class ErrorStateView extends ConsumerWidget {
                   : theme.colorScheme.error,
             ),
             const SizedBox(height: 12),
-            Text(title,
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center),
+            Text(
+              title,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 8),
-            Text(message,
-                style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+            Text(
+              message,
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
             if (onRetry != null && !unsupported) ...[
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -132,19 +178,20 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 44, color: theme.colorScheme.outline),
             const SizedBox(height: 12),
-            Text(title,
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center),
+            Text(
+              title,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
             if (message != null) ...[
               const SizedBox(height: 8),
-              Text(message!,
-                  style: theme.textTheme.bodyMedium,
-                  textAlign: TextAlign.center),
+              Text(
+                message!,
+                style: theme.textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
             ],
-            if (action != null) ...[
-              const SizedBox(height: 16),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 16), action!],
           ],
         ),
       ),

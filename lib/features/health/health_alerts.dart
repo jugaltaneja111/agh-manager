@@ -138,8 +138,9 @@ final healthAlertsProvider = FutureProvider<List<HealthAlert>>((ref) async {
         ),
       );
     }
-    final disabled =
-        filtering.filters.where((filter) => !filter.enabled).length;
+    final disabled = filtering.filters
+        .where((filter) => !filter.enabled)
+        .length;
     if (disabled > 0) {
       alerts.add(
         HealthAlert(

@@ -6,14 +6,14 @@ sealed class Result<T> {
   bool get isOk => this is Ok<T>;
 
   T? get valueOrNull => switch (this) {
-        Ok<T>(value: final value) => value,
-        Err<T>() => null,
-      };
+    Ok<T>(value: final value) => value,
+    Err<T>() => null,
+  };
 
   AppError? get errorOrNull => switch (this) {
-        Ok<T>() => null,
-        Err<T>(error: final error) => error,
-      };
+    Ok<T>() => null,
+    Err<T>(error: final error) => error,
+  };
 }
 
 class Ok<T> extends Result<T> {

@@ -219,8 +219,9 @@ class DnsConfig {
       resolveClients: asBool(json['resolve_clients'], true),
       localPtrUpstreams: asStringList(json['local_ptr_upstreams']),
       upstreamTimeout: asInt(json['upstream_timeout'], 10),
-      defaultLocalPtrUpstreams:
-          asStringList(json['default_local_ptr_upstreams']),
+      defaultLocalPtrUpstreams: asStringList(
+        json['default_local_ptr_upstreams'],
+      ),
     );
   }
 
@@ -272,9 +273,9 @@ class UpstreamTestRequest {
   final List<String> privateUpstream;
 
   Map<String, dynamic> toJson() => {
-        'upstream_dns': upstreamDns,
-        'bootstrap_dns': bootstrapDns,
-        'fallback_dns': fallbackDns,
-        'private_upstream': privateUpstream,
-      };
+    'upstream_dns': upstreamDns,
+    'bootstrap_dns': bootstrapDns,
+    'fallback_dns': fallbackDns,
+    'private_upstream': privateUpstream,
+  };
 }

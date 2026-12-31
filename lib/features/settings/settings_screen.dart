@@ -33,10 +33,7 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.theme,
                 items: [
                   for (final value in AppThemeSetting.values)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(value.label),
-                    ),
+                    DropdownMenuItem(value: value, child: Text(value.label)),
                 ],
                 onChanged: (value) {
                   if (value == null) return;
@@ -132,7 +129,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const _AdminProfileSection(),
+          _AdminProfileSection(key: ValueKey(active?.id)),
           SectionCard(
             title: 'Danger zone',
             subtitle: 'These actions cannot be undone.',
@@ -185,7 +182,7 @@ class SettingsScreen extends ConsumerWidget {
 }
 
 class _AdminProfileSection extends ConsumerStatefulWidget {
-  const _AdminProfileSection();
+  const _AdminProfileSection({super.key});
 
   @override
   ConsumerState<_AdminProfileSection> createState() =>
@@ -207,8 +204,9 @@ class _AdminProfileSectionState extends ConsumerState<_AdminProfileSection> {
 
   void _apply(ProfileInfo info) {
     _name.text = info.name;
-    _language =
-        AppLanguages.codes.contains(info.language) ? info.language : 'en';
+    _language = AppLanguages.codes.contains(info.language)
+        ? info.language
+        : 'en';
     _theme = ProfileThemes.values.contains(info.theme) ? info.theme : 'auto';
     _initialized = true;
   }
@@ -245,16 +243,14 @@ class _AdminProfileSectionState extends ConsumerState<_AdminProfileSection> {
       children: [
         AsyncView<ProfileInfo>(
           value: info,
+          keepPreviousOnError: false,
           onRetry: () => ref.invalidate(profileInfoProvider),
           builder: (context, data) {
             if (!_initialized) _apply(data);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LabeledTextField(
-                  label: 'Display name',
-                  controller: _name,
-                ),
+                LabeledTextField(label: 'Display name', controller: _name),
                 LabeledDropdown<String>(
                   label: 'Language',
                   value: _language,

@@ -29,8 +29,9 @@ class ApiBase {
       () => dio.get(
         path,
         queryParameters: query,
-        options:
-            responseType == null ? null : Options(responseType: responseType),
+        options: responseType == null
+            ? null
+            : Options(responseType: responseType),
       ),
     );
   }
@@ -51,10 +52,7 @@ class ApiBase {
     return asList(response.data);
   }
 
-  Future<List<int>> getBytes(
-    String path, {
-    Map<String, dynamic>? query,
-  }) async {
+  Future<List<int>> getBytes(String path, {Map<String, dynamic>? query}) async {
     final response = await get(
       path,
       query: query,
@@ -73,9 +71,7 @@ class ApiBase {
     Object? data,
     Map<String, dynamic>? query,
   }) {
-    return _run(
-      () => dio.post(path, data: data, queryParameters: query),
-    );
+    return _run(() => dio.post(path, data: data, queryParameters: query));
   }
 
   Future<Map<String, dynamic>> postJson(
@@ -101,9 +97,7 @@ class ApiBase {
     Object? data,
     Map<String, dynamic>? query,
   }) {
-    return _run(
-      () => dio.put(path, data: data, queryParameters: query),
-    );
+    return _run(() => dio.put(path, data: data, queryParameters: query));
   }
 
   Future<Map<String, dynamic>> putJson(

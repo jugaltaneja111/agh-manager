@@ -17,17 +17,40 @@ class RulesEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
+  bool _dirty = false;
+
+  Future<void> _onPop(bool didPop, Object? result) async {
+    if (didPop) return;
+    final leave = await confirmAction(
+      context,
+      title: 'Discard changes?',
+      message: 'Custom rules have unsaved edits. Leave without saving?',
+      confirmLabel: 'Discard',
+      destructive: true,
+    );
+    if (leave && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = ref.watch(filteringStatusProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Custom rules')),
-      body: AsyncView<FilterStatus>(
-        value: status,
-        onRetry: () => ref.invalidate(filteringStatusProvider),
-        builder: (context, data) => _RulesForm(
-          initialRules: data.userRules,
-          filteringEnabled: data.enabled,
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: _onPop,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Custom rules')),
+        body: AsyncView<FilterStatus>(
+          value: status,
+          onRetry: () => ref.invalidate(filteringStatusProvider),
+          builder: (context, data) => _RulesForm(
+            initialRules: data.userRules,
+            filteringEnabled: data.enabled,
+            onDirtyChanged: (dirty) {
+              if (_dirty != dirty) setState(() => _dirty = dirty);
+            },
+          ),
         ),
       ),
     );
@@ -35,11 +58,15 @@ class _RulesEditorScreenState extends ConsumerState<RulesEditorScreen> {
 }
 
 class _RulesForm extends ConsumerStatefulWidget {
-  const _RulesForm(
-      {required this.initialRules, required this.filteringEnabled});
+  const _RulesForm({
+    required this.initialRules,
+    required this.filteringEnabled,
+    required this.onDirtyChanged,
+  });
 
   final List<String> initialRules;
   final bool filteringEnabled;
+  final ValueChanged<bool> onDirtyChanged;
 
   @override
   ConsumerState<_RulesForm> createState() => _RulesFormState();
@@ -47,18 +74,27 @@ class _RulesForm extends ConsumerStatefulWidget {
 
 class _RulesFormState extends ConsumerState<_RulesForm> {
   late final TextEditingController _controller;
+  late String _savedText;
   bool _saving = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialRules.join('\n'));
+    _savedText = widget.initialRules.join('\n');
+    _controller = TextEditingController(text: _savedText);
+    _controller.addListener(_onChanged);
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onChanged() {
+    widget.onDirtyChanged(_controller.text != _savedText);
+    setState(() {});
   }
 
   List<String> get _rules => _controller.text
@@ -74,6 +110,8 @@ class _RulesFormState extends ConsumerState<_RulesForm> {
       if (connection == null) throw AppError.noServerSelected();
       await connection.api.filtering.setRules(_rules);
       ref.invalidate(filteringStatusProvider);
+      _savedText = _controller.text;
+      widget.onDirtyChanged(false);
       if (!mounted) return;
       showMessage(context, 'Custom rules saved.');
     } catch (error) {

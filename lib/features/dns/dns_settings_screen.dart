@@ -76,16 +76,22 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
     final draft = _draft!;
     return draft.copyWith(
       upstreamTimeout: _parseInt(_upstreamTimeout, draft.upstreamTimeout),
-      blockedResponseTtl:
-          _parseInt(_blockedResponseTtl, draft.blockedResponseTtl),
+      blockedResponseTtl: _parseInt(
+        _blockedResponseTtl,
+        draft.blockedResponseTtl,
+      ),
       cacheSize: _parseInt(_cacheSize, draft.cacheSize),
       cacheTtlMin: _parseInt(_cacheTtlMin, draft.cacheTtlMin),
       cacheTtlMax: _parseInt(_cacheTtlMax, draft.cacheTtlMax),
       ratelimit: _parseInt(_ratelimit, draft.ratelimit),
-      ratelimitSubnetLenIpv4:
-          _parseInt(_ratelimitV4, draft.ratelimitSubnetLenIpv4),
-      ratelimitSubnetLenIpv6:
-          _parseInt(_ratelimitV6, draft.ratelimitSubnetLenIpv6),
+      ratelimitSubnetLenIpv4: _parseInt(
+        _ratelimitV4,
+        draft.ratelimitSubnetLenIpv4,
+      ),
+      ratelimitSubnetLenIpv6: _parseInt(
+        _ratelimitV6,
+        draft.ratelimitSubnetLenIpv6,
+      ),
       blockingIpv4: _blockingIpv4.text.trim(),
       blockingIpv6: _blockingIpv6.text.trim(),
       ednsCsCustomIp: _ednsCsCustomIp.text.trim(),
@@ -338,7 +344,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
               title: 'Resolve clients from PTR records',
               value: draft.resolveClients,
               onChanged: (value) => setState(
-                  () => _draft = _draft!.copyWith(resolveClients: value)),
+                () => _draft = _draft!.copyWith(resolveClients: value),
+              ),
             ),
           ],
         ),
@@ -386,7 +393,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
               title: 'Enable cache',
               value: draft.cacheEnabled,
               onChanged: (value) => setState(
-                  () => _draft = _draft!.copyWith(cacheEnabled: value)),
+                () => _draft = _draft!.copyWith(cacheEnabled: value),
+              ),
             ),
             LabeledTextField(
               label: 'Cache size (bytes)',
@@ -413,7 +421,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
             ),
             if (_cacheInvalid)
               const InlineError(
-                message: 'The cache size must be greater than zero when the '
+                message:
+                    'The cache size must be greater than zero when the '
                     'cache is enabled.',
               ),
           ],
@@ -458,7 +467,8 @@ class _DnsSettingsScreenState extends ConsumerState<DnsSettingsScreen> {
               title: 'Enable DNSSEC',
               value: draft.dnssecEnabled,
               onChanged: (value) => setState(
-                  () => _draft = _draft!.copyWith(dnssecEnabled: value)),
+                () => _draft = _draft!.copyWith(dnssecEnabled: value),
+              ),
             ),
             LabeledSwitch(
               title: 'Disable IPv6',

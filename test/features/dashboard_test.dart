@@ -104,8 +104,9 @@ void main() {
     expect(blocked.dx, greaterThan(queries.dx));
   });
 
-  testWidgets('statistics start on the first screen, server details follow',
-      (tester) async {
+  testWidgets('statistics start on the first screen, server details follow', (
+    tester,
+  ) async {
     phoneScreen(tester);
     await _pumpApp(tester);
 
@@ -126,8 +127,9 @@ void main() {
     expect(find.text('AdGuard Home v0.107.79'), findsOneWidget);
   });
 
-  testWidgets('tapping Blocked opens the query log filtered to blocks',
-      (tester) async {
+  testWidgets('tapping Blocked opens the query log filtered to blocks', (
+    tester,
+  ) async {
     phoneScreen(tester);
     final adapter = await _pumpApp(tester);
 
@@ -138,28 +140,26 @@ void main() {
     final request = adapter.requests.lastWhere(
       (options) => options.path == '/control/querylog',
     );
-    expect(
-      request.queryParameters['reason'],
-      FilteringReasons.blockedReasons,
-    );
+    expect(request.queryParameters['reason'], FilteringReasons.blockedReasons);
   });
 
   testWidgets(
-      'floating tab bar switches tabs and stays clear of the add button',
-      (tester) async {
-    phoneScreen(tester);
-    await _pumpApp(tester);
+    'floating tab bar switches tabs and stays clear of the add button',
+    (tester) async {
+      phoneScreen(tester);
+      await _pumpApp(tester);
 
-    await tester.tap(find.text('Clients'));
-    await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(
-      tester.getBottomLeft(find.byType(FloatingActionButton)).dy,
-      lessThan(tester.getTopLeft(find.text('More')).dy - 8),
-      reason: 'the add button sits above the tab bar',
-    );
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.text('Clients'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byType(FloatingActionButton)).dy,
+        lessThan(tester.getTopLeft(find.text('More')).dy - 8),
+        reason: 'the add button sits above the tab bar',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   // Every screen reachable from the tab bar and the More list must lay out
   // on a narrow phone with a larger display size, without overflowing.

@@ -46,7 +46,8 @@ class FilteringScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(filteringStatusProvider),
         builder: (context, data) => ListView(
           padding: EdgeInsets.only(
-              bottom: 32 + MediaQuery.paddingOf(context).bottom),
+            bottom: 32 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             SectionCard(
               title: 'Filtering',
@@ -72,8 +73,12 @@ class FilteringScreen extends ConsumerWidget {
                   ],
                   onChanged: (value) {
                     if (value == null) return;
-                    _setConfig(context, ref,
-                        enabled: data.enabled, interval: value);
+                    _setConfig(
+                      context,
+                      ref,
+                      enabled: data.enabled,
+                      interval: value,
+                    );
                   },
                 ),
                 InfoRow(label: 'Blocklists', value: '${data.filters.length}'),
@@ -135,12 +140,7 @@ class FilteringScreen extends ConsumerWidget {
     FilterStatus status,
     bool enabled,
   ) async {
-    await _setConfig(
-      context,
-      ref,
-      enabled: enabled,
-      interval: status.interval,
-    );
+    await _setConfig(context, ref, enabled: enabled, interval: status.interval);
   }
 
   Future<void> _setConfig(

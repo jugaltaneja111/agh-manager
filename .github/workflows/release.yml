@@ -9,89 +9,28 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
   apk:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.44.0
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      - name: Configure release signing
-        env:
-          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          mkdir -p "$HOME/.gradle"
-          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
-            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/agh-release.jks"
-            {
-              echo "AGH_KEYSTORE_PATH=$RUNNER_TEMP/agh-release.jks"
-              echo "AGH_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-              echo "AGH_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-              echo "AGH_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
-            } >> "$GITHUB_ENV"
-          else
-            echo "::warning::ANDROID_KEYSTORE_B64 is not set; the release APK will be debug-signed."
-          fi
-
-      - run: flutter build apk --release
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+    needs: test
+    uses: ./.github/workflows/android.yml
+    with:
+      require_signing: true
+    secrets: inherit
 
   ipa:
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.44.0
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-
-      - name: Package unsigned IPA
-        run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          mkdir -p Payload build/ipa
-          cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry "build/ipa/AGHManager-${VERSION}-unsigned.ipa" Payload
-          rm -rf Payload
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-ipa
-          path: build/ipa/*.ipa
-          if-no-files-found: error
+    needs: test
+    uses: ./.github/workflows/ios-unsigned.yml
+    secrets: inherit
 
   publish:
     needs: [apk, ipa]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -99,8 +38,19 @@ jobs:
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           mkdir -p dist
-          cp artifacts/release-apk/app-release.apk "dist/AGHManager-${VERSION}.apk"
-          cp artifacts/release-ipa/*.ipa "dist/AGHManager-${VERSION}-unsigned.ipa"
+          shopt -s nullglob
+          cp artifacts/AGHManager-${VERSION}-apk/*.apk dist/
+          cp artifacts/AGHManager-${VERSION}-unsigned-ipa/*.ipa "dist/AGHManager-${VERSION}-unsigned.ipa"
+          if [ ! -f "dist/app-release.apk" ]; then
+            echo "Universal APK is missing from the Android artifact."
+            ls -l artifacts dist || true
+            exit 1
+          fi
+          mv dist/app-release.apk "dist/AGHManager-${VERSION}.apk"
+          for apk in dist/app-*-release.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
+            mv "$apk" "dist/AGHManager-${VERSION}-${abi}.apk"
+          done
           ls -l dist
 
       - name: Publish GitHub release

@@ -47,12 +47,8 @@ class QueriesBarChart extends StatelessWidget {
           gridData: FlGridData(show: true, drawVerticalLine: false),
           borderData: FlBorderData(show: false),
           titlesData: FlTitlesData(
-            topTitles: AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
-            rightTitles: AxisTitles(
-              sideTitles: SideTitles(showTitles: false),
-            ),
+            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
@@ -141,10 +137,7 @@ class TopBreakdownChart extends StatelessWidget {
       return SizedBox(
         height: height,
         child: Center(
-          child: Text(
-            emptyLabel,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          child: Text(emptyLabel, style: Theme.of(context).textTheme.bodySmall),
         ),
       );
     }

@@ -46,16 +46,16 @@ class ProfilesScreen extends ConsumerWidget {
                 final profile = profiles[index];
                 final isActive = profile.id == active?.id;
                 return Card(
-                  margin:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: isActive
                           ? Theme.of(context).colorScheme.primaryContainer
                           : null,
-                      child: Icon(
-                        isActive ? Icons.check : Icons.dns_outlined,
-                      ),
+                      child: Icon(isActive ? Icons.check : Icons.dns_outlined),
                     ),
                     title: Text(profile.name),
                     subtitle: Column(
@@ -121,10 +121,7 @@ class ProfilesScreen extends ConsumerWidget {
                             value: 'activate',
                             child: Text('Use this server'),
                           ),
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Text('Edit'),
-                        ),
+                        const PopupMenuItem(value: 'edit', child: Text('Edit')),
                         const PopupMenuItem(
                           value: 'delete',
                           child: Text('Delete'),

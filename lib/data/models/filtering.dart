@@ -31,11 +31,7 @@ class FilterSubscription {
   final int rulesCount;
   final DateTime? lastUpdated;
 
-  FilterSubscription copyWith({
-    bool? enabled,
-    String? name,
-    String? url,
-  }) {
+  FilterSubscription copyWith({bool? enabled, String? name, String? url}) {
     return FilterSubscription(
       enabled: enabled ?? this.enabled,
       id: id,
@@ -98,10 +94,7 @@ class FilterConfig {
   final bool enabled;
   final int interval;
 
-  Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'interval': interval,
-      };
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'interval': interval};
 }
 
 class AddFilterRequest {
@@ -116,10 +109,10 @@ class AddFilterRequest {
   final bool whitelist;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'url': url,
-        'whitelist': whitelist,
-      };
+    'name': name,
+    'url': url,
+    'whitelist': whitelist,
+  };
 }
 
 class RemoveFilterRequest {
@@ -128,10 +121,7 @@ class RemoveFilterRequest {
   final String url;
   final bool whitelist;
 
-  Map<String, dynamic> toJson() => {
-        'url': url,
-        'whitelist': whitelist,
-      };
+  Map<String, dynamic> toJson() => {'url': url, 'whitelist': whitelist};
 }
 
 class FilterSetUrlData {
@@ -146,10 +136,10 @@ class FilterSetUrlData {
   final String url;
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'name': name,
-        'url': url,
-      };
+    'enabled': enabled,
+    'name': name,
+    'url': url,
+  };
 }
 
 class FilterSetUrlRequest {
@@ -164,10 +154,10 @@ class FilterSetUrlRequest {
   final FilterSetUrlData data;
 
   Map<String, dynamic> toJson() => {
-        'url': url,
-        'whitelist': whitelist,
-        'data': data.toJson(),
-      };
+    'url': url,
+    'whitelist': whitelist,
+    'data': data.toJson(),
+  };
 }
 
 class FilterRefreshRequest {
@@ -231,10 +221,7 @@ class SetRulesRequest {
 }
 
 class BlockDomainRequest {
-  const BlockDomainRequest({
-    required this.domain,
-    required this.allow,
-  });
+  const BlockDomainRequest({required this.domain, required this.allow});
 
   final String domain;
   final bool allow;

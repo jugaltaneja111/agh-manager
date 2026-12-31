@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
         with:
@@ -34,3 +35,45 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.0
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Start disposable AdGuard Home
+        run: docker compose up -d
+
+      - name: Wait for the admin API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS -u admin:testpass123 http://localhost:3300/control/status >/dev/null; then
+              echo "AdGuard Home is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "AdGuard Home did not become ready."
+          docker compose logs
+          exit 1
+
+      - name: Live-server integration tests
+        env:
+          AGH_TEST_URL: http://localhost:3300
+          AGH_TEST_USER: admin
+          AGH_TEST_PASSWORD: testpass123
+        run: flutter test test/integration
+
+      - name: Stop AdGuard Home
+        if: always()
+        run: docker compose down -v

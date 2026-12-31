@@ -130,15 +130,15 @@ class SafeSearchConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'bing': bing,
-        'duckduckgo': duckduckgo,
-        'ecosia': ecosia,
-        'google': google,
-        'pixabay': pixabay,
-        'yandex': yandex,
-        'youtube': youtube,
-      };
+    'enabled': enabled,
+    'bing': bing,
+    'duckduckgo': duckduckgo,
+    'ecosia': ecosia,
+    'google': google,
+    'pixabay': pixabay,
+    'yandex': yandex,
+    'youtube': youtube,
+  };
 }
 
 class ModuleStatus {
@@ -171,10 +171,7 @@ class DayRange {
   bool get isEmpty => start >= end;
 
   factory DayRange.fromJson(Map<String, dynamic> json) {
-    return DayRange(
-      start: asDouble(json['start']),
-      end: asDouble(json['end']),
-    );
+    return DayRange(start: asDouble(json['start']), end: asDouble(json['end']));
   }
 
   Map<String, dynamic> toJson() => {'start': start, 'end': end};
@@ -368,15 +365,15 @@ class Schedule {
   }
 
   Map<String, dynamic> toJson() => {
-        'time_zone': timeZone,
-        'sun': (sun ?? const DayRange()).toJson(),
-        'mon': (mon ?? const DayRange()).toJson(),
-        'tue': (tue ?? const DayRange()).toJson(),
-        'wed': (wed ?? const DayRange()).toJson(),
-        'thu': (thu ?? const DayRange()).toJson(),
-        'fri': (fri ?? const DayRange()).toJson(),
-        'sat': (sat ?? const DayRange()).toJson(),
-      };
+    'time_zone': timeZone,
+    'sun': (sun ?? const DayRange()).toJson(),
+    'mon': (mon ?? const DayRange()).toJson(),
+    'tue': (tue ?? const DayRange()).toJson(),
+    'wed': (wed ?? const DayRange()).toJson(),
+    'thu': (thu ?? const DayRange()).toJson(),
+    'fri': (fri ?? const DayRange()).toJson(),
+    'sat': (sat ?? const DayRange()).toJson(),
+  };
 }
 
 class BlockedService {
@@ -459,8 +456,5 @@ class BlockedServicesSchedule {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'schedule': schedule.toJson(),
-        'ids': ids,
-      };
+  Map<String, dynamic> toJson() => {'schedule': schedule.toJson(), 'ids': ids};
 }

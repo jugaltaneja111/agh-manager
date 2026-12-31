@@ -30,7 +30,8 @@ class _StatsSettingsScreenState extends ConsumerState<StatsSettingsScreen> {
 
   int _nearestDays(double milliseconds) {
     return StatsSettings.intervalOptions.reduce(
-      (a, b) => (b * _dayMillis - milliseconds).abs() <
+      (a, b) =>
+          (b * _dayMillis - milliseconds).abs() <
               (a * _dayMillis - milliseconds).abs()
           ? b
           : a,

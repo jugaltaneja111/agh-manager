@@ -65,6 +65,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     ref.invalidate(versionCheckProvider);
   }
 
+  Future<void> _refreshAndWait() async {
+    _refresh();
+    await Future.wait([
+      _settle(ref.read(statusProvider.future)),
+      _settle(ref.read(statsProvider.future)),
+      _settle(ref.read(dnsConfigProvider.future)),
+      _settle(ref.read(versionCheckProvider.future)),
+    ]);
+  }
+
+  Future<void> _settle(Future<dynamic> future) async {
+    try {
+      await future;
+    } catch (_) {
+      // RefreshIndicator must complete even when a provider fails; AsyncView
+      // keeps the previous data and surfaces the error.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<Duration>(
@@ -109,13 +128,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {
-          _refresh();
-          await Future<void>.delayed(const Duration(milliseconds: 600));
-        },
+        onRefresh: _refreshAndWait,
         child: ListView(
           padding: EdgeInsets.only(
-              bottom: 24 + MediaQuery.paddingOf(context).bottom),
+            bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: const [
             _StatusCard(),
             _StatsSection(),
@@ -195,8 +212,10 @@ class _ProtectionCard extends ConsumerWidget {
                         runSpacing: 4,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('Protection',
-                              style: theme.textTheme.titleMedium),
+                          Text(
+                            'Protection',
+                            style: theme.textTheme.titleMedium,
+                          ),
                           if (!status.running)
                             const StatusPill(label: 'stopped', ok: false),
                         ],
@@ -207,8 +226,8 @@ class _ProtectionCard extends ConsumerWidget {
                           enabled
                               ? 'Enabled'
                               : (status.protectionPaused && remaining != null
-                                  ? 'Paused for ${formatDurationShort(remaining)}'
-                                  : 'Disabled'),
+                                    ? 'Paused for ${formatDurationShort(remaining)}'
+                                    : 'Disabled'),
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
@@ -288,8 +307,8 @@ class _ProtectionCard extends ConsumerWidget {
         enabled
             ? 'Protection enabled.'
             : (duration == null
-                ? 'Protection disabled.'
-                : 'Protection paused for ${SetProtectionRequest.describePause(duration)}.'),
+                  ? 'Protection disabled.'
+                  : 'Protection paused for ${SetProtectionRequest.describePause(duration)}.'),
       );
     } catch (error) {
       if (!context.mounted) return;
@@ -323,9 +342,7 @@ class _StatsSection extends ConsumerWidget {
                 for (final option in StatsSettings.dashboardHoursOptions)
                   DropdownMenuItem(
                     value: option,
-                    child: Text(
-                      option == 1 ? '1 hour' : '$option hours',
-                    ),
+                    child: Text(option == 1 ? '1 hour' : '$option hours'),
                   ),
               ],
               onChanged: (value) {
@@ -372,21 +389,17 @@ class _StatsSection extends ConsumerWidget {
                     icon: Icons.shield_outlined,
                     label: 'Safe browsing',
                     value: formatCompactCount(data.numReplacedSafebrowsing),
-                    onTap: () => _openQueryLog(
-                      context,
-                      ref,
-                      const [FilteringReasons.filteredSafeBrowsing],
-                    ),
+                    onTap: () => _openQueryLog(context, ref, const [
+                      FilteringReasons.filteredSafeBrowsing,
+                    ]),
                   ),
                   _StatTile(
                     icon: Icons.family_restroom,
                     label: 'Parental',
                     value: formatCompactCount(data.numReplacedParental),
-                    onTap: () => _openQueryLog(
-                      context,
-                      ref,
-                      const [FilteringReasons.filteredParental],
-                    ),
+                    onTap: () => _openQueryLog(context, ref, const [
+                      FilteringReasons.filteredParental,
+                    ]),
                   ),
                 ],
               ),
@@ -405,9 +418,7 @@ class _StatsSection extends ConsumerWidget {
           SectionCard(
             title: 'Top clients',
             subtitle: 'Clients with the most requests',
-            children: [
-              TopBreakdownChart(data: data.topClients, maxItems: 6),
-            ],
+            children: [TopBreakdownChart(data: data.topClients, maxItems: 6)],
           ),
           SectionCard(
             title: 'Top queried domains',
@@ -560,10 +571,7 @@ class _TopDomainList extends StatelessWidget {
     if (entries.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          emptyLabel,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        child: Text(emptyLabel, style: Theme.of(context).textTheme.bodySmall),
       );
     }
     final max = entries.first.value.toDouble();
@@ -598,8 +606,9 @@ class _TopDomainList extends StatelessWidget {
                     value: max <= 0 ? 0 : entry.value / max,
                     minHeight: 4,
                     color: color,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
                   ),
                 ),
               ],
@@ -622,8 +631,9 @@ class _ServerCard extends ConsumerWidget {
 
     return SectionCard(
       title: 'AdGuard Home ${status.version}',
-      subtitle:
-          status.running ? 'DNS server is running' : 'DNS server is stopped',
+      subtitle: status.running
+          ? 'DNS server is running'
+          : 'DNS server is stopped',
       trailing: StatusPill(
         label: status.running ? 'running' : 'stopped',
         ok: status.running,
@@ -641,7 +651,8 @@ class _ServerCard extends ConsumerWidget {
           value: status.startTime == null
               ? 'unknown'
               : formatDurationShort(
-                  DateTime.now().difference(status.startTime!)),
+                  DateTime.now().difference(status.startTime!),
+                ),
         ),
       ],
     );

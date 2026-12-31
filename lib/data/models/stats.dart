@@ -57,9 +57,9 @@ class Stats {
   }
 
   static List<int> _parseSeries(Object? value) {
-    return asList(value)
-        .map((element) => asInt(element))
-        .toList(growable: false);
+    return asList(
+      value,
+    ).map((element) => asInt(element)).toList(growable: false);
   }
 
   factory Stats.fromJson(Map<String, dynamic> json) {
@@ -132,9 +132,9 @@ class StatsSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'interval': interval,
-        'ignored': ignored,
-        'ignored_enabled': ignoredEnabled,
-      };
+    'enabled': enabled,
+    'interval': interval,
+    'ignored': ignored,
+    'ignored_enabled': ignoredEnabled,
+  };
 }

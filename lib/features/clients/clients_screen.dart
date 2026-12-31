@@ -152,15 +152,18 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   Widget _buildBody(BuildContext context, ClientsResponse data) {
     final theme = Theme.of(context);
     final query = _search.text.trim().toLowerCase();
-    final clients = data.clients.where((client) {
-      if (query.isEmpty) return true;
-      if (client.name.toLowerCase().contains(query)) return true;
-      return client.ids.any((id) => id.toLowerCase().contains(query));
-    }).toList(growable: false);
+    final clients = data.clients
+        .where((client) {
+          if (query.isEmpty) return true;
+          if (client.name.toLowerCase().contains(query)) return true;
+          return client.ids.any((id) => id.toLowerCase().contains(query));
+        })
+        .toList(growable: false);
 
     return ListView(
-      padding:
-          EdgeInsets.only(bottom: 88 + MediaQuery.paddingOf(context).bottom),
+      padding: EdgeInsets.only(
+        bottom: 88 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -173,10 +176,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(
-            'Configured clients',
-            style: theme.textTheme.titleMedium,
-          ),
+          child: Text('Configured clients', style: theme.textTheme.titleMedium),
         ),
         if (data.clients.isEmpty)
           EmptyState(
@@ -205,10 +205,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         if (data.autoClients.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(
-              'Auto clients',
-              style: theme.textTheme.titleMedium,
-            ),
+            child: Text('Auto clients', style: theme.textTheme.titleMedium),
           ),
           for (final auto in data.autoClients)
             Card(

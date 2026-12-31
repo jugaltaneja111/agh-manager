@@ -70,7 +70,8 @@ void main() {
       await expectLater(
         bad.global.status(),
         throwsA(
-            isA<AppError>().having((e) => e.kind, 'kind', AppErrorKind.auth)),
+          isA<AppError>().having((e) => e.kind, 'kind', AppErrorKind.auth),
+        ),
       );
     });
 
@@ -116,8 +117,7 @@ void main() {
         for (var i = 0; i < 25; i++) {
           reason = (await api.filtering.checkHost(
             name: 'blocked-by-agh-manager.test',
-          ))
-              .reason;
+          )).reason;
           if (done(reason)) break;
           await Future<void>.delayed(const Duration(milliseconds: 200));
         }
@@ -137,27 +137,34 @@ void main() {
     });
 
     test('rewrites add, update and delete', () async {
-      const entry =
-          RewriteEntry(domain: 'nas.agh-test.lan', answer: '10.0.0.5');
+      const entry = RewriteEntry(
+        domain: 'nas.agh-test.lan',
+        answer: '10.0.0.5',
+      );
       await api.rewrite.add(entry);
       expect(await api.rewrite.list(), contains(_rewriteMatcher(entry)));
-      const updated =
-          RewriteEntry(domain: 'nas.agh-test.lan', answer: '10.0.0.6');
+      const updated = RewriteEntry(
+        domain: 'nas.agh-test.lan',
+        answer: '10.0.0.6',
+      );
       await api.rewrite.update(
         const RewriteUpdateRequest(target: entry, update: updated),
       );
       expect(await api.rewrite.list(), contains(_rewriteMatcher(updated)));
       await api.rewrite.delete(updated);
       expect(
-          await api.rewrite.list(), isNot(contains(_rewriteMatcher(updated))));
+        await api.rewrite.list(),
+        isNot(contains(_rewriteMatcher(updated))),
+      );
     });
 
     test('clients add, update and delete', () async {
       const client = Client(name: 'agh-manager-test', ids: ['10.9.9.9']);
       await api.clients.add(client);
       final listed = await api.clients.list();
-      final saved =
-          listed.clients.firstWhere((c) => c.name == 'agh-manager-test');
+      final saved = listed.clients.firstWhere(
+        (c) => c.name == 'agh-manager-test',
+      );
       expect(saved.ids, ['10.9.9.9']);
       await api.clients.update(
         ClientUpdateRequest(
@@ -251,13 +258,11 @@ void main() {
 }
 
 Object? _normalise(Object? value) => switch (value) {
-      null => const <Object?>[],
-      Map() => {
-          for (final e in value.entries) e.key: _normalise(e.value),
-        },
-      List() => [for (final e in value) _normalise(e)],
-      _ => value,
-    };
+  null => const <Object?>[],
+  Map() => {for (final e in value.entries) e.key: _normalise(e.value)},
+  List() => [for (final e in value) _normalise(e)],
+  _ => value,
+};
 
 Matcher _rewriteMatcher(RewriteEntry entry) => isA<RewriteEntry>()
     .having((e) => e.domain, 'domain', entry.domain)

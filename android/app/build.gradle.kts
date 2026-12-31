@@ -25,26 +25,54 @@ android {
     }
 
     // Release signing comes from the environment (CI exports these from the
-    // ANDROID_* repository secrets). Without them the release build is
-    // debug-signed, so `flutter build apk --release` still works locally.
-    val keystorePath = System.getenv("AGH_KEYSTORE_PATH")
+    // ANDROID_* repository secrets). Local `flutter build apk --release` still
+    // falls back to debug signing when none of the variables are set. If any
+    // signing variable is present, all four must be set and the keystore file
+    // must exist.
+    // These names must not match SigningConfig properties. Inside
+    // signingConfigs.create("release") { }, `keyAlias` and `keyPassword`
+    // resolve to the config properties, and a local `val` of the same name
+    // makes `keyAlias = keyAlias` a reassignment of that val.
+    val releaseKeystorePath = System.getenv("AGH_KEYSTORE_PATH")
+    val releaseStorePassword = System.getenv("AGH_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("AGH_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("AGH_KEY_PASSWORD")
+    val signingValues = listOf(
+        releaseKeystorePath,
+        releaseStorePassword,
+        releaseKeyAlias,
+        releaseKeyPassword,
+    )
+    val anySigningValue = signingValues.any { !it.isNullOrBlank() }
+    val releaseSigningReady = signingValues.all { !it.isNullOrBlank() }
+
+    if (anySigningValue && !releaseSigningReady) {
+        throw GradleException(
+            "Release signing is incomplete. Set AGH_KEYSTORE_PATH, " +
+                "AGH_KEYSTORE_PASSWORD, AGH_KEY_ALIAS and AGH_KEY_PASSWORD.",
+        )
+    }
+    if (releaseSigningReady && !file(releaseKeystorePath!!).isFile) {
+        throw GradleException("Release keystore not found at $releaseKeystorePath")
+    }
+
     signingConfigs {
-        if (!keystorePath.isNullOrBlank()) {
+        if (releaseSigningReady) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("AGH_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("AGH_KEY_ALIAS")
-                keyPassword = System.getenv("AGH_KEY_PASSWORD")
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (keystorePath.isNullOrBlank()) {
-                signingConfigs.getByName("debug")
-            } else {
+            signingConfig = if (releaseSigningReady) {
                 signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }

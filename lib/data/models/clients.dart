@@ -106,8 +106,10 @@ class Client {
       safeSearch: json['safe_search'] == null
           ? null
           : SafeSearchConfig.fromJson(asMap(json['safe_search'])),
-      useGlobalBlockedServices:
-          asBool(json['use_global_blocked_services'], true),
+      useGlobalBlockedServices: asBool(
+        json['use_global_blocked_services'],
+        true,
+      ),
       blockedServicesSchedule: json['blocked_services_schedule'] == null
           ? null
           : Schedule.fromJson(asMap(json['blocked_services_schedule'])),
@@ -152,10 +154,7 @@ class ClientUpdateRequest {
   final String name;
   final Client data;
 
-  Map<String, dynamic> toJson() => {
-        'name': name,
-        'data': data.toJson(),
-      };
+  Map<String, dynamic> toJson() => {'name': name, 'data': data.toJson()};
 }
 
 class ClientDeleteRequest {
@@ -172,8 +171,8 @@ class ClientSearchRequest {
   final List<String> ids;
 
   Map<String, dynamic> toJson() => {
-        'clients': ids.map((id) => {'id': id}).toList(),
-      };
+    'clients': ids.map((id) => {'id': id}).toList(),
+  };
 }
 
 class ClientAuto {
@@ -264,8 +263,8 @@ class AccessList {
   }
 
   Map<String, dynamic> toJson() => {
-        'allowed_clients': allowedClients,
-        'disallowed_clients': disallowedClients,
-        'blocked_hosts': blockedHosts,
-      };
+    'allowed_clients': allowedClients,
+    'disallowed_clients': disallowedClients,
+    'blocked_hosts': blockedHosts,
+  };
 }

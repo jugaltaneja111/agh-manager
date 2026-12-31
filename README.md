@@ -8,9 +8,9 @@ profiles, HTTP Basic auth, an in-app health center and charts.
 The app is built and installed **without a Mac and without a paid Apple
 Developer account**:
 
-- **Android**: self-signed or debug-signed release APK, installed directly.
+- **Android**: a release APK signed with your own keystore, installed directly.
 - **iOS/iPadOS**: an unsigned IPA produced by GitHub Actions, re-signed with a
-  free personal Apple ID using Sideloadly on Windows.
+  free personal Apple ID using Flarestore on Windows.
 
 ---
 
@@ -18,7 +18,7 @@ Developer account**:
 
 | Constraint | Detail |
 |---|---|
-| Unsigned IPA | An unsigned IPA **cannot be installed on stock iOS**. It must be re-signed (Sideloadly does this with your Apple ID). |
+| Unsigned IPA | An unsigned IPA **cannot be installed on stock iOS**. It must be re-signed (Flarestore does this with your Apple ID). |
 | Free Apple ID | ~7-day provisioning expiry, max 3 sideloaded apps, needs Developer Mode on iOS 16+, and **no** APNs push, Network Extension, App Groups or HealthKit. |
 | Alerts | Health alerts are **in-app only**. Push notifications require a paid account. |
 | macOS CI minutes | A private repo gets ~2,000 Actions minutes/month, but macOS is billed at 10x → roughly 200 macOS minutes/month (~15–25 IPA builds). The iOS workflow therefore runs only on tags and manual dispatch. |
@@ -100,14 +100,17 @@ regenerates platform files), which applies the AGH Manager customisations:
 
 | Workflow | Trigger | Output |
 |---|---|---|
-| `ci.yml` | push to `main`, PRs, manual | `dart format` check, `flutter analyze`, `flutter test` |
-| `android.yml` | push to `main`, `v*` tags, manual | `app-release.apk` artifact (signed when secrets exist) |
-| `ios-unsigned.yml` | `v*` tags, manual only | `AGHManager-<version>-unsigned.ipa` artifact |
-| `release.yml` | `v*` tags | GitHub Release with the APK + unsigned IPA |
+| `ci.yml` | push to `main`, PRs, manual, called by releases | `dart format` check, `flutter analyze`, `flutter test`, plus live-server integration tests against `docker-compose.yml` |
+| `android.yml` | push to `main`, manual, called by releases | universal APK plus split-per-abi APKs (signed when secrets exist) |
+| `ios-unsigned.yml` | manual, called by releases | `AGHManager-<version>-unsigned.ipa` artifact |
+| `release.yml` | `v*` tags | waits for CI, builds each platform once, then publishes a GitHub Release |
 
-### Android signing secrets (optional but recommended)
+### Android signing secrets (required for tag releases)
 
-Generate a keystore once and store it base64-encoded:
+Generate a keystore once, keep a backup of the `.jks` file and the passwords, and
+store the keystore base64-encoded. Android treats the signing certificate as the
+app identity: a later APK can update an installed copy only when it is signed with
+the same key.
 
 ```bash
 keytool -genkeypair -v -keystore agh-release.jks -keyalg RSA -keysize 2048 \
@@ -115,14 +118,27 @@ keytool -genkeypair -v -keystore agh-release.jks -keyalg RSA -keysize 2048 \
 base64 -w0 agh-release.jks   # value for ANDROID_KEYSTORE_B64
 ```
 
-Repository secrets: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. When they are absent the release APK is
-debug-signed and the workflow prints a warning; installing it still works for testing but
-upgrades may require uninstalling first.
+Repository secrets (Settings → Secrets and variables → Actions):
+
+- `ANDROID_KEYSTORE_B64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS` (use `agh` if you ran the command above)
+- `ANDROID_KEY_PASSWORD`
+
+Tag releases fail if any of those secrets is missing. Pushes to `main` still build a
+debug-signed APK when the secrets are absent, and the workflow prints a warning.
 
 `android/app/build.gradle.kts` reads the keystore from `AGH_KEYSTORE_PATH`,
 `AGH_KEYSTORE_PASSWORD`, `AGH_KEY_ALIAS` and `AGH_KEY_PASSWORD` (the workflows export them
-from the secrets) and falls back to debug signing when they are unset.
+from the secrets). If any of those variables is set, all four must be set and the
+keystore file must exist. Local `flutter build apk --release` falls back to debug
+signing only when none of them are set.
+
+Previous GitHub Actions APKs were debug-signed because the secrets were unset.
+Each hosted runner creates its own debug keystore, so those APKs are not updates of
+each other. The private debug keys from those runners cannot be recovered from an
+APK. Uninstall the debug-signed app, then install an APK signed with the keystore
+above. Uninstalling clears profiles and passwords stored on the device.
 
 ## Sideload runbook
 
@@ -130,16 +146,17 @@ from the secrets) and falls back to debug signing when they are unset.
 
 1. Actions → *iOS unsigned IPA* → *Run workflow* (or push a `v*` tag).
 2. Download `AGHManager-<version>-unsigned-ipa`.
-3. On Windows, open Sideloadly, connect the iPhone/iPad, drop in the IPA, enter your
-   personal Apple ID (a normal password works; no app-specific password needed), start.
+3. On Windows, open Flarestore, connect the iPhone/iPad, import the IPA, sign in with
+   your personal Apple ID, and install. Flarestore is the installer used for this app.
 4. First install: on the device, Settings → General → VPN & Device Management → trust the
    developer profile, then enable Settings → Privacy & Security → Developer Mode and reboot.
 5. Re-sign roughly every 7 days by repeating step 3. Keep fewer than 3 sideloaded apps.
 
 **Android**
 
-Download `AGHManager-<version>-apk` from the release and install it (allow "install
-unknown apps" for your browser/file manager). No expiry.
+Download `AGHManager-<version>-apk` from the release and install the universal APK, or
+pick the split APK that matches the phone (`arm64-v8a` on most current devices). Allow
+"install unknown apps" for your browser/file manager. No expiry.
 
 ## API notes (AdGuard Home 0.107)
 
@@ -197,8 +214,7 @@ ATS exception because Flutter's `dart:io` HTTP stack bypasses App Transport Secu
 
 ## Open items
 
-- Decide the GitHub owner/repo and push the private repo.
-- Create the Android signing secrets (above) if you want self-signed release APKs.
+- Create the Android signing secrets (above) before the next tag release.
 - Optional: mDNS server discovery on the LAN (adds an iOS local-network permission prompt).
 - Optional: iPad split-view multitasking beyond the current `NavigationRail` two-pane
   layout.

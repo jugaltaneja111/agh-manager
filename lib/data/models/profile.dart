@@ -34,10 +34,10 @@ class ProfileUpdateRequest {
   // AdGuard Home 0.107 has no password-change API: it answers 200 to
   // old_password/new_password here but ignores them, so they are not sent.
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'language': language,
-        'theme': theme,
-      };
+    'name': name,
+    'language': language,
+    'theme': theme,
+  };
 }
 
 class LoginRequest {

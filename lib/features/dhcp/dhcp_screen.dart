@@ -148,8 +148,9 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
   }) async {
     final macController = TextEditingController(text: initial?.mac ?? '');
     final ipController = TextEditingController(text: initial?.ip ?? '');
-    final hostnameController =
-        TextEditingController(text: initial?.hostname ?? '');
+    final hostnameController = TextEditingController(
+      text: initial?.hostname ?? '',
+    );
     final result = await showDialog<DhcpStaticLease>(
       context: context,
       builder: (dialogContext) {
@@ -157,7 +158,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
             title: Text(
-                initial == null ? 'Add static lease' : 'Edit static lease'),
+              initial == null ? 'Add static lease' : 'Edit static lease',
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -269,7 +271,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
     final confirmed = await confirmAction(
       context,
       title: 'Reset DHCP configuration',
-      message: 'This clears the DHCP server configuration on AdGuard Home. '
+      message:
+          'This clears the DHCP server configuration on AdGuard Home. '
           'Clients may lose their addresses.',
       confirmLabel: 'Reset',
       destructive: true,
@@ -310,16 +313,14 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
     final confirmed = await confirmAction(
       context,
       title: 'Reset leases',
-      message: 'This removes all current DHCP leases. Clients will request new '
+      message:
+          'This removes all current DHCP leases. Clients will request new '
           'addresses.',
       confirmLabel: 'Reset',
       destructive: true,
     );
     if (!confirmed || !mounted) return;
-    await _mutate(
-      (api) => api.dhcp.resetLeases(),
-      'DHCP leases reset.',
-    );
+    await _mutate((api) => api.dhcp.resetLeases(), 'DHCP leases reset.');
   }
 
   Future<void> _findActive() async {
@@ -524,7 +525,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
               for (final lease in data.leases)
                 SimpleListTile(
                   title: lease.hostname.isEmpty ? lease.ip : lease.hostname,
-                  subtitle: '${lease.ip} · ${lease.mac} · expires '
+                  subtitle:
+                      '${lease.ip} · ${lease.mac} · expires '
                       '${formatRelative(lease.expires)}',
                   leading: const Icon(Icons.devices_other_outlined),
                 ),
@@ -604,7 +606,8 @@ class _DhcpScreenState extends ConsumerState<DhcpScreen> {
             return const Padding(
               padding: EdgeInsets.all(16),
               child: UnsupportedNotice(
-                message: 'DHCP is not available on this server. AdGuard Home '
+                message:
+                    'DHCP is not available on this server. AdGuard Home '
                     'returns 501 on Windows hosts, where this feature is '
                     'provided by the operating system.',
               ),

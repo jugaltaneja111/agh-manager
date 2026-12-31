@@ -37,37 +37,33 @@ Map<String, Object?> _entry({
 }
 
 void main() {
-  test('query sends older_than, limit and repeated reason parameters',
-      () async {
-    final adapter = stubJson({
-      'oldest': '2024-01-01T00:00:00+03:00',
-      'data': [
-        _entry(domain: 'example.org', time: '2024-01-02T10:00:00+03:00')
-      ],
-    });
+  test(
+    'query sends older_than, limit and repeated reason parameters',
+    () async {
+      final adapter = stubJson({
+        'oldest': '2024-01-01T00:00:00+03:00',
+        'data': [
+          _entry(domain: 'example.org', time: '2024-01-02T10:00:00+03:00'),
+        ],
+      });
 
-    await AdGuardApi(_dio(adapter)).queryLog.query(
-      olderThan: DateTime.utc(2024, 1, 2, 10),
-      limit: 50,
-      reasons: const [
-        'FilteredBlackList',
-        'FilteredSafeBrowsing',
-      ],
-    );
+      await AdGuardApi(_dio(adapter)).queryLog.query(
+        olderThan: DateTime.utc(2024, 1, 2, 10),
+        limit: 50,
+        reasons: const ['FilteredBlackList', 'FilteredSafeBrowsing'],
+      );
 
-    final request = adapter.lastRequest;
-    expect(request.path, '/control/querylog');
-    final query = request.queryParameters;
-    expect(query['limit'], 50);
-    expect(query['older_than'], isA<String>());
-    expect(
-      DateTime.parse(query['older_than'] as String).isUtc,
-      isTrue,
-    );
-    expect(query['reason'], ['FilteredBlackList', 'FilteredSafeBrowsing']);
-    expect(query.containsKey('offset'), isFalse);
-    expect(query.containsKey('search'), isFalse);
-  });
+      final request = adapter.lastRequest;
+      expect(request.path, '/control/querylog');
+      final query = request.queryParameters;
+      expect(query['limit'], 50);
+      expect(query['older_than'], isA<String>());
+      expect(DateTime.parse(query['older_than'] as String).isUtc, isTrue);
+      expect(query['reason'], ['FilteredBlackList', 'FilteredSafeBrowsing']);
+      expect(query.containsKey('offset'), isFalse);
+      expect(query.containsKey('search'), isFalse);
+    },
+  );
 
   test('blank search is not sent', () async {
     final adapter = stubJson({'oldest': null, 'data': const []});
@@ -77,9 +73,9 @@ void main() {
 
   test('search is trimmed when provided', () async {
     final adapter = stubJson({'oldest': null, 'data': const []});
-    await AdGuardApi(_dio(adapter))
-        .queryLog
-        .query(search: '  ads  ', limit: 10);
+    await AdGuardApi(
+      _dio(adapter),
+    ).queryLog.query(search: '  ads  ', limit: 10);
     expect(adapter.lastRequest.queryParameters['search'], 'ads');
   });
 
@@ -93,10 +89,7 @@ void main() {
           reason: 'FilteredBlackList',
           status: 'NXDOMAIN',
         ),
-        _entry(
-          domain: 'example.org',
-          time: '2024-01-02T09:59:00+03:00',
-        ),
+        _entry(domain: 'example.org', time: '2024-01-02T09:59:00+03:00'),
       ],
     });
 

@@ -12,8 +12,9 @@ import 'package:aghmanager/app/providers.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('app starts on the profiles screen when no server is saved',
-      (tester) async {
+  testWidgets('app starts on the profiles screen when no server is saved', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final secureStore = InMemorySecureStore();
@@ -39,8 +40,9 @@ void main() {
     expect(find.text('No servers yet'), findsOneWidget);
   });
 
-  testWidgets('add server opens the profile form when no server is saved',
-      (tester) async {
+  testWidgets('add server opens the profile form when no server is saved', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final secureStore = InMemorySecureStore();
@@ -69,7 +71,7 @@ void main() {
     await tester.enterText(fields.at(1), '192.168.1.10:3000');
     await tester.enterText(fields.at(2), 'admin');
     await tester.enterText(fields.at(3), 'secret');
-    await tester.tap(find.text('Save').first);
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 

@@ -42,12 +42,12 @@ class DhcpConfigV4 {
   }
 
   Map<String, dynamic> toJson() => {
-        'gateway_ip': gatewayIp,
-        'subnet_mask': subnetMask,
-        'range_start': rangeStart,
-        'range_end': rangeEnd,
-        'lease_duration': leaseDuration,
-      };
+    'gateway_ip': gatewayIp,
+    'subnet_mask': subnetMask,
+    'range_start': rangeStart,
+    'range_end': rangeEnd,
+    'lease_duration': leaseDuration,
+  };
 }
 
 class DhcpConfigV6 {
@@ -71,9 +71,9 @@ class DhcpConfigV6 {
   }
 
   Map<String, dynamic> toJson() => {
-        'range_start': rangeStart,
-        'lease_duration': leaseDuration,
-      };
+    'range_start': rangeStart,
+    'lease_duration': leaseDuration,
+  };
 }
 
 class DhcpLease {
@@ -100,11 +100,7 @@ class DhcpLease {
 }
 
 class DhcpStaticLease {
-  const DhcpStaticLease({
-    this.mac = '',
-    this.ip = '',
-    this.hostname = '',
-  });
+  const DhcpStaticLease({this.mac = '', this.ip = '', this.hostname = ''});
 
   final String mac;
   final String ip;
@@ -126,11 +122,7 @@ class DhcpStaticLease {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-        'mac': mac,
-        'ip': ip,
-        'hostname': hostname,
-      };
+  Map<String, dynamic> toJson() => {'mac': mac, 'ip': ip, 'hostname': hostname};
 }
 
 class DhcpConfig {
@@ -170,11 +162,11 @@ class DhcpConfig {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'interface_name': interfaceName,
-        'v4': v4.toJson(),
-        'v6': v6.toJson(),
-      };
+    'enabled': enabled,
+    'interface_name': interfaceName,
+    'v4': v4.toJson(),
+    'v6': v6.toJson(),
+  };
 }
 
 class DhcpStatus {
@@ -195,11 +187,11 @@ class DhcpStatus {
   final List<DhcpStaticLease> staticLeases;
 
   DhcpConfig get config => DhcpConfig(
-        enabled: enabled,
-        interfaceName: interfaceName,
-        v4: v4,
-        v6: v6,
-      );
+    enabled: enabled,
+    interfaceName: interfaceName,
+    v4: v4,
+    v6: v6,
+  );
 
   factory DhcpStatus.fromJson(Map<String, dynamic> json) {
     return DhcpStatus(
