@@ -1,11 +1,7 @@
 import 'json_utils.dart';
 
 class RewriteEntry {
-  const RewriteEntry({
-    this.domain = '',
-    this.answer = '',
-    this.enabled = true,
-  });
+  const RewriteEntry({this.domain = '', this.answer = '', this.enabled = true});
 
   final String domain;
   final String answer;
@@ -28,10 +24,10 @@ class RewriteEntry {
   }
 
   Map<String, dynamic> toJson() => {
-        'domain': domain,
-        'answer': answer,
-        'enabled': enabled,
-      };
+    'domain': domain,
+    'answer': answer,
+    'enabled': enabled,
+  };
 }
 
 class RewriteUpdateRequest {
@@ -41,9 +37,9 @@ class RewriteUpdateRequest {
   final RewriteEntry update;
 
   Map<String, dynamic> toJson() => {
-        'target': target.toJson(),
-        'update': update.toJson(),
-      };
+    'target': target.toJson(),
+    'update': update.toJson(),
+  };
 }
 
 class RewriteSettings {

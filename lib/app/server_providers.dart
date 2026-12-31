@@ -6,13 +6,9 @@ final dashboardHoursProvider = Provider<int>(
   (ref) => ref.watch(settingsProvider).dashboardHours,
 );
 
-final statusProvider = serverData(
-  (ref, api) => api.global.status(),
-);
+final statusProvider = serverData((ref, api) => api.global.status());
 
-final dnsConfigProvider = serverData(
-  (ref, api) => api.global.dnsInfo(),
-);
+final dnsConfigProvider = serverData((ref, api) => api.global.dnsInfo());
 
 final statsProvider = serverData(
   (ref, api) => api.stats.stats(
@@ -20,9 +16,7 @@ final statsProvider = serverData(
   ),
 );
 
-final statsSettingsProvider = serverData(
-  (ref, api) => api.stats.config(),
-);
+final statsSettingsProvider = serverData((ref, api) => api.stats.config());
 
 final versionCheckProvider = serverData(
   (ref, api) => api.global.checkVersion(),
@@ -36,17 +30,11 @@ final queryLogSettingsProvider = serverData(
   (ref, api) => api.queryLog.config(),
 );
 
-final clientsProvider = serverData(
-  (ref, api) => api.clients.list(),
-);
+final clientsProvider = serverData((ref, api) => api.clients.list());
 
-final accessListProvider = serverData(
-  (ref, api) => api.clients.accessList(),
-);
+final accessListProvider = serverData((ref, api) => api.clients.accessList());
 
-final rewriteListProvider = serverData(
-  (ref, api) => api.rewrite.list(),
-);
+final rewriteListProvider = serverData((ref, api) => api.rewrite.list());
 
 final rewriteSettingsProvider = serverData(
   (ref, api) => api.rewrite.settings(),
@@ -72,21 +60,13 @@ final blockedServicesProvider = serverData(
   (ref, api) => api.security.blockedServices(),
 );
 
-final dhcpStatusProvider = serverData(
-  (ref, api) => api.dhcp.status(),
-);
+final dhcpStatusProvider = serverData((ref, api) => api.dhcp.status());
 
-final dhcpInterfacesProvider = serverData(
-  (ref, api) => api.dhcp.interfaces(),
-);
+final dhcpInterfacesProvider = serverData((ref, api) => api.dhcp.interfaces());
 
-final tlsStatusProvider = serverData(
-  (ref, api) => api.tls.status(),
-);
+final tlsStatusProvider = serverData((ref, api) => api.tls.status());
 
-final profileInfoProvider = serverData(
-  (ref, api) => api.profile.info(),
-);
+final profileInfoProvider = serverData((ref, api) => api.profile.info());
 
 void refreshAllServerData(WidgetRef ref) {
   ref.invalidate(statusProvider);

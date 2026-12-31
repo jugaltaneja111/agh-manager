@@ -37,7 +37,9 @@ class _RewritesScreenState extends ConsumerState<RewritesScreen> {
       ref.invalidate(rewriteListProvider);
       if (!mounted) return;
       showMessage(
-          context, original == null ? 'Rewrite added.' : 'Rewrite updated.');
+        context,
+        original == null ? 'Rewrite added.' : 'Rewrite updated.',
+      );
     } catch (error) {
       if (!mounted) return;
       showErrorSnack(context, error);
@@ -196,9 +198,9 @@ class _RewriteDialogState extends State<_RewriteDialog> {
       setState(() => _error = 'Domain and answer are both required.');
       return;
     }
-    Navigator.of(context).pop(
-      RewriteEntry(domain: domain, answer: answer, enabled: _enabled),
-    );
+    Navigator.of(
+      context,
+    ).pop(RewriteEntry(domain: domain, answer: answer, enabled: _enabled));
   }
 
   @override
@@ -236,10 +238,7 @@ class _RewriteDialogState extends State<_RewriteDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(isNew ? 'Add' : 'Save'),
-        ),
+        FilledButton(onPressed: _submit, child: Text(isNew ? 'Add' : 'Save')),
       ],
     );
   }

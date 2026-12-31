@@ -105,7 +105,8 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
       final confirmed = await confirmAction(
         context,
         title: 'Enable HTTPS?',
-        message: 'Turning on HTTPS can lock clients out until a valid '
+        message:
+            'Turning on HTTPS can lock clients out until a valid '
             'certificate is configured and the new ports are reachable.',
         confirmLabel: 'Enable',
       );
@@ -189,8 +190,9 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
     }
     // iPad share sheets need an anchor; read it before any await.
     final box = context.findRenderObject() as RenderBox?;
-    final origin =
-        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     setState(() {
       _sharing = true;
       _error = null;
@@ -227,8 +229,9 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
   }
 
   Widget _validationSection(TlsConfig validation) {
-    final dnsNames =
-        validation.dnsNames.isEmpty ? 'none' : validation.dnsNames.join(', ');
+    final dnsNames = validation.dnsNames.isEmpty
+        ? 'none'
+        : validation.dnsNames.join(', ');
     return SectionCard(
       title: 'Validation result',
       children: [
@@ -240,10 +243,7 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
           label: 'Chain valid',
           value: validation.validChain ? 'yes' : 'no',
         ),
-        InfoRow(
-          label: 'Key valid',
-          value: validation.validKey ? 'yes' : 'no',
-        ),
+        InfoRow(label: 'Key valid', value: validation.validKey ? 'yes' : 'no'),
         InfoRow(
           label: 'Certificate and key pair',
           value: validation.validPair ? 'yes' : 'no',
@@ -378,7 +378,8 @@ class _TlsScreenState extends ConsumerState<TlsScreen> {
               label: 'Host',
               controller: _host,
               keyboardType: TextInputType.url,
-              helperText: 'The server must have tls.server_name set, otherwise '
+              helperText:
+                  'The server must have tls.server_name set, otherwise '
                   'this host is used in the profile.',
             ),
             LabeledTextField(

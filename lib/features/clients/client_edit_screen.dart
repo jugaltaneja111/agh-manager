@@ -90,7 +90,7 @@ class _ClientEditScreenState extends ConsumerState<ClientEditScreen> {
     final all = ref.read(blockedServicesAllProvider).value;
     final available =
         all?.blockedServices.map((service) => service.id).toList() ??
-            const <String>[];
+        const <String>[];
     final result = await editStringList(
       context,
       title: 'Blocked services',

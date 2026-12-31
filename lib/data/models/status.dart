@@ -66,10 +66,8 @@ class SetProtectionRequest {
 
   final int? duration;
 
-  Map<String, dynamic> toJson() => pruneNulls({
-        'enabled': enabled,
-        'duration': duration,
-      });
+  Map<String, dynamic> toJson() =>
+      pruneNulls({'enabled': enabled, 'duration': duration});
 
   static const List<int> pauseDurations = [
     10000,

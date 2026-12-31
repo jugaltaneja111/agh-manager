@@ -218,9 +218,8 @@ class _SafeSearchSectionState extends ConsumerState<_SafeSearchSection> {
                   title: 'Safe search',
                   value: config.enabled,
                   enabled: !_saving,
-                  onChanged: (value) => setState(
-                    () => _config = config.copyWith(enabled: value),
-                  ),
+                  onChanged: (value) =>
+                      setState(() => _config = config.copyWith(enabled: value)),
                 ),
                 for (final engine in SafeSearchConfig.engines)
                   LabeledSwitch(

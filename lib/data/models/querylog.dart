@@ -132,8 +132,11 @@ class DnsQuestion {
 }
 
 class QueryLogItemClientWhois {
-  const QueryLogItemClientWhois(
-      {this.city = '', this.country = '', this.orgname = ''});
+  const QueryLogItemClientWhois({
+    this.city = '',
+    this.country = '',
+    this.orgname = '',
+  });
 
   final String city;
   final String country;
@@ -337,10 +340,10 @@ class QueryLogSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'interval': interval,
-        'anonymize_client_ip': anonymizeClientIp,
-        'ignored': ignored,
-        'ignored_enabled': ignoredEnabled,
-      };
+    'enabled': enabled,
+    'interval': interval,
+    'anonymize_client_ip': anonymizeClientIp,
+    'ignored': ignored,
+    'ignored_enabled': ignoredEnabled,
+  };
 }

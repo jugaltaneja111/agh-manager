@@ -178,10 +178,12 @@ class _GlassTabBar extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    scheme.surfaceContainerHighest
-                        .withValues(alpha: dark ? 0.62 : 0.72),
-                    scheme.surfaceContainer
-                        .withValues(alpha: dark ? 0.48 : 0.58),
+                    scheme.surfaceContainerHighest.withValues(
+                      alpha: dark ? 0.62 : 0.72,
+                    ),
+                    scheme.surfaceContainer.withValues(
+                      alpha: dark ? 0.48 : 0.58,
+                    ),
                   ],
                 ),
               ),
@@ -253,8 +255,9 @@ class _GlassTab extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.15),
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.15),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: color,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,

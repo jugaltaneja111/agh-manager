@@ -6,16 +6,16 @@ enum AppThemeSetting { system, light, dark }
 
 extension AppThemeSettingX on AppThemeSetting {
   ThemeMode get themeMode => switch (this) {
-        AppThemeSetting.system => ThemeMode.system,
-        AppThemeSetting.light => ThemeMode.light,
-        AppThemeSetting.dark => ThemeMode.dark,
-      };
+    AppThemeSetting.system => ThemeMode.system,
+    AppThemeSetting.light => ThemeMode.light,
+    AppThemeSetting.dark => ThemeMode.dark,
+  };
 
   String get label => switch (this) {
-        AppThemeSetting.system => 'System',
-        AppThemeSetting.light => 'Light',
-        AppThemeSetting.dark => 'Dark',
-      };
+    AppThemeSetting.system => 'System',
+    AppThemeSetting.light => 'Light',
+    AppThemeSetting.dark => 'Dark',
+  };
 }
 
 const List<Duration> kDashboardRefreshOptions = [
@@ -71,8 +71,9 @@ class AppSettings {
       theme: theme ?? this.theme,
       dashboardRefresh: dashboardRefresh ?? this.dashboardRefresh,
       queryLogPoll: queryLogPoll ?? this.queryLogPoll,
-      activeProfileId:
-          clearActiveProfile ? null : (activeProfileId ?? this.activeProfileId),
+      activeProfileId: clearActiveProfile
+          ? null
+          : (activeProfileId ?? this.activeProfileId),
       queryLogLimit: queryLogLimit ?? this.queryLogLimit,
       dashboardHours: dashboardHours ?? this.dashboardHours,
     );
@@ -102,9 +103,7 @@ class SettingsStore {
       dashboardRefresh: Duration(
         seconds: _prefs.getInt(_dashboardRefreshKey) ?? 30,
       ),
-      queryLogPoll: Duration(
-        seconds: _prefs.getInt(_queryLogPollKey) ?? 2,
-      ),
+      queryLogPoll: Duration(seconds: _prefs.getInt(_queryLogPollKey) ?? 2),
       activeProfileId: _prefs.getString(_activeProfileKey),
       queryLogLimit: _prefs.getInt(_queryLogLimitKey) ?? 100,
       dashboardHours: _prefs.getInt(_dashboardHoursKey) ?? 24,
@@ -154,8 +153,8 @@ class SettingsController extends StateNotifier<AppSettings> {
       _update(state.copyWith(dashboardHours: hours));
 
   Future<void> setActiveProfile(String? profileId) => _update(
-        profileId == null
-            ? state.copyWith(clearActiveProfile: true)
-            : state.copyWith(activeProfileId: profileId),
-      );
+    profileId == null
+        ? state.copyWith(clearActiveProfile: true)
+        : state.copyWith(activeProfileId: profileId),
+  );
 }

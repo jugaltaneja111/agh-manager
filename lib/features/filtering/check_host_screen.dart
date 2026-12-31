@@ -67,7 +67,8 @@ class _CheckHostScreenState extends ConsumerState<CheckHostScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(
-          () => _error = error is AppError ? error.message : error.toString());
+        () => _error = error is AppError ? error.message : error.toString(),
+      );
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -150,8 +151,8 @@ class _ResultCard extends StatelessWidget {
       subtitle: blocked
           ? 'This request would be blocked'
           : rewritten
-              ? 'This request would be rewritten'
-              : 'This request would be allowed',
+          ? 'This request would be rewritten'
+          : 'This request would be allowed',
       trailing: StatusPill(
         label: blocked ? 'blocked' : (rewritten ? 'rewritten' : 'allowed'),
         ok: !blocked,

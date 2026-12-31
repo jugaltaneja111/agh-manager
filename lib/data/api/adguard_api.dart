@@ -13,16 +13,16 @@ import 'tls_api.dart';
 
 class AdGuardApi {
   AdGuardApi(this.dio)
-      : global = GlobalApi(dio),
-        stats = StatsApi(dio),
-        queryLog = QueryLogApi(dio),
-        filtering = FilteringApi(dio),
-        clients = ClientsApi(dio),
-        rewrite = RewriteApi(dio),
-        security = SecurityApi(dio),
-        dhcp = DhcpApi(dio),
-        tls = TlsApi(dio),
-        profile = ProfileApi(dio);
+    : global = GlobalApi(dio),
+      stats = StatsApi(dio),
+      queryLog = QueryLogApi(dio),
+      filtering = FilteringApi(dio),
+      clients = ClientsApi(dio),
+      rewrite = RewriteApi(dio),
+      security = SecurityApi(dio),
+      dhcp = DhcpApi(dio),
+      tls = TlsApi(dio),
+      profile = ProfileApi(dio);
 
   final Dio dio;
   final GlobalApi global;
