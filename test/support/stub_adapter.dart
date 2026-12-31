@@ -33,9 +33,10 @@ ResponseBody errorBody(int statusCode, {String message = 'error'}) {
 }
 
 class StubAdapter implements HttpClientAdapter {
-  StubAdapter(this.handler);
+  StubAdapter(this.handler, {this.delay});
 
   final ResponseBody Function(RequestOptions options) handler;
+  final Future<void> Function(RequestOptions options)? delay;
 
   final List<RequestOptions> requests = [];
 
@@ -48,6 +49,9 @@ class StubAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    if (delay != null) {
+      await delay!(options);
+    }
     return handler(options);
   }
 
@@ -60,9 +64,7 @@ StubAdapter stubJson(Object? payload, {int statusCode = 200}) {
 }
 
 StubAdapter stubStatus(int statusCode, {String message = 'error'}) {
-  return StubAdapter(
-    (options) => errorBody(statusCode, message: message),
-  );
+  return StubAdapter((options) => errorBody(statusCode, message: message));
 }
 
 StubAdapter stubConnectionError() {
