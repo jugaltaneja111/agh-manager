@@ -13,6 +13,25 @@ import 'data/repositories/profile_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Release builds replace a failed build with a blank grey ErrorWidget.
+  // Show the exception text so a crash on device can be read and reported.
+  ErrorWidget.builder = (details) {
+    return Material(
+      color: const Color(0xFFF7F4EF),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: SingleChildScrollView(
+            child: Text(
+              'Something went wrong.\n\n${details.exceptionAsString()}',
+              style: const TextStyle(color: Color(0xFF1C1B1F), fontSize: 16),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
+
   final preferences = await SharedPreferences.getInstance();
   final secureStore = FlutterSecureStore();
   final repository = ProfileRepository(

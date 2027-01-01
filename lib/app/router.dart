@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/models/models.dart';
 import '../features/clients/access_screen.dart';
 import '../features/clients/client_edit_screen.dart';
 import '../features/clients/clients_screen.dart';
@@ -27,6 +26,7 @@ import '../features/settings/stats_settings_screen.dart';
 import '../features/tls/tls_screen.dart';
 import 'more_screen.dart';
 import 'providers.dart';
+import 'route_extra.dart';
 import 'shell.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -86,7 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/profiles/edit',
         name: 'profile-edit',
         builder: (context, state) =>
-            ProfileEditScreen(profile: state.extra as ServerProfile?),
+            ProfileEditScreen(profile: serverProfileFromExtra(state.extra)),
       ),
       GoRoute(
         path: '/dashboard/dns',
@@ -117,7 +117,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/clients/edit',
         name: 'client-edit',
         builder: (context, state) =>
-            ClientEditScreen(client: state.extra as Client?),
+            ClientEditScreen(client: clientFromExtra(state.extra)),
       ),
       GoRoute(
         path: '/clients/access',
@@ -171,6 +171,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.listen(profilesProvider, (previous, next) => router.refresh());
+  // Redirect only cares whether any server exists. Refreshing on every
+  // profile edit re-serializes the editor route and used to crash it.
+  ref.listen(profilesProvider, (previous, next) {
+    final wasEmpty = previous == null || previous.isEmpty;
+    if (wasEmpty != next.isEmpty) router.refresh();
+  });
   return router;
 });
